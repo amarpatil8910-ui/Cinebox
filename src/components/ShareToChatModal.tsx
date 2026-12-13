@@ -173,7 +173,9 @@ export function ShareToChatModal() {
                       {unlocked ? (
                         <p className="inline-flex items-center gap-1 text-xs text-[#C4B5FD]">
                           <Sparkles className="h-3 w-3 text-[#7C5CFF]" />
-                          {friend.tasteMatch ?? 85}% Taste Match
+                          {typeof friend.tasteMatch === "number"
+                            ? `${friend.tasteMatch}% Taste Match`
+                            : "Direct messages unlocked"}
                         </p>
                       ) : (
                         <p className="inline-flex items-center gap-1 text-xs text-zinc-300">

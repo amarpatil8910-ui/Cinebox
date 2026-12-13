@@ -228,9 +228,11 @@ function SocialPageContent() {
                           <span className="truncate text-sm font-semibold text-zinc-100">
                             {conv.friend.displayName}
                           </span>
-                          <span className="rounded-full bg-[#7C5CFF]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#C4B5FD]">
-                            {conv.friend.tasteMatch ?? 85}% Match
-                          </span>
+                          {typeof conv.friend.tasteMatch === "number" && (
+                            <span className="rounded-full bg-[#7C5CFF]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#C4B5FD]">
+                              {conv.friend.tasteMatch}% Match
+                            </span>
+                          )}
                         </div>
                         <p className="mt-0.5 truncate text-xs text-zinc-400">
                           {lastMsg
@@ -316,9 +318,11 @@ function SocialPageContent() {
                   <h2 className="truncate text-sm font-bold text-zinc-100 group-hover:text-[#F5C518] md:text-base">
                     {friend.displayName}
                   </h2>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#7C5CFF]/20 px-2 py-0.5 text-xs font-semibold text-[#C4B5FD]">
-                    {friend.tasteMatch ?? 85}% Match
-                  </span>
+                  {typeof friend.tasteMatch === "number" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#7C5CFF]/20 px-2 py-0.5 text-xs font-semibold text-[#C4B5FD]">
+                      {friend.tasteMatch}% Match
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-zinc-400">@{friend.username}</p>
               </div>

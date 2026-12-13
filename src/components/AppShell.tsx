@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { DesktopSidebar } from "@/components/DesktopSidebar";
 import { BottomNav } from "@/components/BottomNav";
+import { ProfileSetupScreen } from "@/components/ProfileSetupScreen";
 import { useCinebox } from "@/context/CineboxContext";
 
 const AUTH_ROUTES = ["/login", "/signup"];
@@ -11,7 +12,8 @@ const AUTH_ROUTES = ["/login", "/signup"];
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { supabaseUserEmail, authInitialized } = useCinebox();
+  const { supabaseUserEmail, authInitialized, needsProfileSetup } =
+    useCinebox();
 
   const isAuthRoute = AUTH_ROUTES.includes(pathname);
   const isAuthenticated = Boolean(supabaseUserEmail);
@@ -28,6 +30,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!authInitialized || !isAuthenticated) {
     return <div className="min-h-screen bg-[#0F1014]" />;
+  }
+
+  // Signed in but the profiles row has no name/username yet
+  // (e.g. profile creation failed on first login).
+  if (needsProfileSetup) {
+    return <ProfileSetupScreen />;
   }
 
   return (

@@ -348,10 +348,12 @@ export function NotificationsDrawer() {
                                 <span className="truncate text-base font-bold text-white group-hover:text-[#F5C518]">
                                   {person.displayName}
                                 </span>
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#7C5CFF]/20 px-2 py-0.5 text-xs font-semibold text-[#C4B5FD]">
-                                  <Sparkles className="h-3 w-3 text-[#7C5CFF]" />
-                                  {person.tasteMatch ?? 84}%
-                                </span>
+                                {typeof person.tasteMatch === "number" && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#7C5CFF]/20 px-2 py-0.5 text-xs font-semibold text-[#C4B5FD]">
+                                    <Sparkles className="h-3 w-3 text-[#7C5CFF]" />
+                                    {person.tasteMatch}%
+                                  </span>
+                                )}
                               </div>
                               <p className="truncate text-xs text-zinc-300">
                                 @{person.username}

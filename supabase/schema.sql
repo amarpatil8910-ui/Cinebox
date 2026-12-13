@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   display_name TEXT NOT NULL,
   avatar_url TEXT,
   bio TEXT DEFAULT '',
-  favorite_genres TEXT[] DEFAULT ARRAY['Drama', 'Sci-Fi', 'Thriller'],
+  favorite_genres TEXT[] DEFAULT ARRAY[]::TEXT[],
   favorites JSONB NOT NULL DEFAULT '[]'::JSONB,
   is_private BOOLEAN NOT NULL DEFAULT FALSE,
   story_visibility TEXT NOT NULL DEFAULT 'friends' CHECK (story_visibility IN ('everyone', 'friends', 'close_friends')),
@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 );
 
 -- Safe migrations if profiles table already exists
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS favorite_genres TEXT[] DEFAULT ARRAY['Drama', 'Sci-Fi', 'Thriller'];
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS favorite_genres TEXT[] DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE public.profiles ALTER COLUMN favorite_genres SET DEFAULT ARRAY[]::TEXT[];
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS favorites JSONB NOT NULL DEFAULT '[]'::JSONB;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS story_visibility TEXT NOT NULL DEFAULT 'friends';
@@ -45,8 +46,19 @@ BEGIN
   INSERT INTO public.profiles (id, username, display_name, avatar_url)
   VALUES (
     NEW.id,
-    COALESCE(NEW.raw_user_meta_data->>'username', SPLIT_PART(NEW.email, '@', 1)),
-    COALESCE(NEW.raw_user_meta_data->>'display_name', SPLIT_PART(NEW.email, '@', 1)),
+    LOWER(REGEXP_REPLACE(
+      COALESCE(
+        NULLIF(NEW.raw_user_meta_data->>'username', ''),
+        SPLIT_PART(NEW.email, '@', 1)
+      ),
+      '[^a-zA-Z0-9_]', '_', 'g'
+    )),
+    COALESCE(
+      NULLIF(NEW.raw_user_meta_data->>'display_name', ''),
+      NULLIF(NEW.raw_user_meta_data->>'full_name', ''),
+      NULLIF(NEW.raw_user_meta_data->>'name', ''),
+      SPLIT_PART(NEW.email, '@', 1)
+    ),
     COALESCE(NEW.raw_user_meta_data->>'avatar_url', '')
   )
   ON CONFLICT (id) DO NOTHING;

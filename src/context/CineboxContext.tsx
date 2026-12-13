@@ -79,6 +79,7 @@ interface CineboxContextValue {
   isLiveSupabase: boolean;
   supabaseUserEmail: string | null;
   authInitialized: boolean;
+  needsProfileSetup: boolean;
   resetPasswordForEmail: (email: string) => Promise<string | null>;
   toasts: ToastMessage[];
   // Modals & sheets
@@ -144,6 +145,11 @@ interface CineboxContextValue {
   ) => Promise<void>;
   markConversationRead: (friendId: string) => void;
   updateProfile: (input: UpdateProfileInput) => Promise<void>;
+  completeProfileSetup: (input: {
+    displayName: string;
+    username: string;
+    bio: string;
+  }) => Promise<string | null>;
   uploadAvatar: (file: File) => Promise<string>;
   updateSettings: (patch: Partial<UserSettings>) => Promise<void>;
   unblockUser: (userId: string) => Promise<void>;
@@ -182,6 +188,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
   const isLiveSupabase = useMemo(() => isSupabaseConfigured(), []);
   const [supabaseUserEmail, setSupabaseUserEmail] = useState<string | null>(null);
   const [authInitialized, setAuthInitialized] = useState(false);
+  const [needsProfileSetup, setNeedsProfileSetup] = useState(false);
   const currentUserRef = useRef(currentUser);
   const friendsRef = useRef(friends);
   useEffect(() => {
@@ -293,6 +300,9 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
             .maybeSingle();
           resolvedProfile = createdProfile ?? null;
           if (!resolvedProfile && active) {
+            // Profile row could not be created (e.g. username taken):
+            // force the "Set up your profile" screen after login.
+            setNeedsProfileSetup(true);
             setCurrentUser({
               id: session.user.id,
               username: initialUsername,
@@ -307,6 +317,11 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (resolvedProfile && active) {
+          const profileFullName =
+            resolvedProfile.full_name || resolvedProfile.display_name || "";
+          setNeedsProfileSetup(
+            !resolvedProfile.username?.trim() || !profileFullName.trim()
+          );
           setCurrentUser((prev) => ({
             ...prev,
             id: resolvedProfile.id,
@@ -584,6 +599,19 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       if (active) setAuthInitialized(true);
     });
 
+    // Re-sync profile/data whenever a fresh sign-in happens in this tab
+    // (email/password or post-OAuth sessions) without a full reload.
+    const {
+      data: { subscription: authSubscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session?.user) {
+        setAuthInitialized(false);
+        void syncFromSupabase().finally(() => {
+          if (active) setAuthInitialized(true);
+        });
+      }
+    });
+
     // Real-time subscription for messages and 24-hour stories
     const channel = supabase
       .channel("cinebox-realtime")
@@ -689,6 +717,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       active = false;
+      authSubscription.unsubscribe();
       supabase.removeChannel(channel);
     };
   }, []);
@@ -1460,17 +1489,57 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       if (!supabase) {
         return "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local, then restart the dev server.";
       }
+      const cleanUsername = username
+        .trim()
+        .toLowerCase()
+        .replace(/^@/, "")
+        .replace(/[^a-z0-9_]/g, "_");
+      const cleanDisplayName = displayName.trim();
+      if (!cleanDisplayName) return "Please enter your full name.";
+      if (cleanUsername.length < 3)
+        return "Username must be at least 3 characters (letters, numbers, underscores).";
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: { username, display_name: displayName },
+          // Saved to auth.users.raw_user_meta_data; the handle_new_user
+          // trigger copies these into the public.profiles row.
+          data: {
+            username: cleanUsername,
+            display_name: cleanDisplayName,
+            full_name: cleanDisplayName,
+          },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=/profile`,
         },
       });
       if (error) return error.message;
+
+      // If a session already exists (email confirmation disabled), write the
+      // profiles row right away so the chosen name/handle are saved even
+      // when the DB trigger is not installed.
+      if (data.session?.user) {
+        const newUserId = data.session.user.id;
+        await supabase.from("profiles").upsert(
+          {
+            id: newUserId,
+            username: cleanUsername,
+            display_name: cleanDisplayName,
+            avatar_url: "",
+          },
+          { onConflict: "id" }
+        );
+        setCurrentUser((prev) => ({
+          ...prev,
+          id: newUserId,
+          username: cleanUsername,
+          displayName: cleanDisplayName,
+        }));
+        setNeedsProfileSetup(false);
+      }
+
       setSupabaseUserEmail(data.user?.email ?? email);
-      showToast("Welcome to Cinebox", `Account ready for @${username}`, "gold");
+      showToast("Welcome to Cinebox", `Account ready for @${cleanUsername}`, "gold");
       setAuthModalOpen(false);
       return null;
     },
@@ -1511,23 +1580,90 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       );
 
       const supabase = getSupabaseBrowserClient();
-      if (supabase && supabaseUserEmail) {
-        await supabase
-          .from("profiles")
-          .update({
+      if (supabase && supabaseUserEmail && currentUser.id) {
+        // Upsert (not update) so a missing profiles row is created too.
+        await supabase.from("profiles").upsert(
+          {
+            id: currentUser.id,
             display_name: updatedUser.displayName,
             username: updatedUser.username,
             bio: updatedUser.bio,
             avatar_url: updatedUser.avatarUrl,
             favorite_genres: updatedUser.favoriteGenres,
             updated_at: new Date().toISOString(),
-          })
-          .eq("id", currentUser.id);
+          },
+          { onConflict: "id" }
+        );
       }
 
       showToast("Profile updated!", `@${updatedUser.username}`, "gold");
     },
     [currentUser, showToast, supabaseUserEmail]
+  );
+
+  const completeProfileSetup = useCallback(
+    async (input: {
+      displayName: string;
+      username: string;
+      bio: string;
+    }): Promise<string | null> => {
+      const cleanDisplayName = input.displayName.trim();
+      const cleanUsername = input.username
+        .trim()
+        .toLowerCase()
+        .replace(/^@/, "")
+        .replace(/[^a-z0-9_]/g, "_");
+      if (!cleanDisplayName) return "Please enter your display name.";
+      if (cleanUsername.length < 3)
+        return "Username must be at least 3 characters (letters, numbers, underscores).";
+
+      const supabase = getSupabaseBrowserClient();
+      let userId = currentUser.id;
+      if (supabase) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) return "Your session expired. Please log in again.";
+        userId = user.id;
+
+        await supabase.auth.updateUser({
+          data: {
+            full_name: cleanDisplayName,
+            display_name: cleanDisplayName,
+            username: cleanUsername,
+          },
+        });
+
+        const { error } = await supabase.from("profiles").upsert(
+          {
+            id: user.id,
+            username: cleanUsername,
+            display_name: cleanDisplayName,
+            bio: input.bio.trim().slice(0, 150),
+            avatar_url: currentUser.avatarUrl || "",
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" }
+        );
+        if (error) {
+          return error.message.includes("duplicate")
+            ? "That username is already taken. Try another one."
+            : error.message;
+        }
+      }
+
+      setCurrentUser((prev) => ({
+        ...prev,
+        id: userId || prev.id,
+        displayName: cleanDisplayName,
+        username: cleanUsername,
+        bio: input.bio.trim().slice(0, 150),
+      }));
+      setNeedsProfileSetup(false);
+      showToast("Profile set up!", `@${cleanUsername}`, "gold");
+      return null;
+    },
+    [currentUser.avatarUrl, currentUser.id, showToast]
   );
 
   const uploadAvatar = useCallback(
@@ -1707,6 +1843,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
 
   const clearSessionState = useCallback(() => {
     setSupabaseUserEmail(null);
+    setNeedsProfileSetup(false);
     setCurrentUser(EMPTY_USER_PROFILE);
     setSettings(DEFAULT_USER_SETTINGS);
     setFriends([]);
@@ -1764,6 +1901,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     isLiveSupabase,
     supabaseUserEmail,
     authInitialized,
+    needsProfileSetup,
     resetPasswordForEmail,
     toasts,
     isQuickActionOpen,
@@ -1823,6 +1961,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     sendMessage,
     markConversationRead,
     updateProfile,
+    completeProfileSetup,
     uploadAvatar,
     updateSettings,
     unblockUser,

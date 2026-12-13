@@ -14,8 +14,6 @@ const INPUT_CLASS =
 
 const OPPENHEIMER_POSTER =
   "https://image.tmdb.org/t/p/w185/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";
-const KENJI_AVATAR =
-  "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=256&q=80";
 
 const ASPECT_METRICS = [
   { label: "Story", score: "9.5", widthClass: "w-[95%]" },
@@ -183,18 +181,9 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
               <div className="min-w-0 flex-1 space-y-1.5">
                 {/* Author Row + Shared Pill Badge */}
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={KENJI_AVATAR}
-                      alt="Kenji Sato"
-                      className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-white/20"
-                    />
-                    <span className="truncate text-xs font-medium text-white">
-                      Kenji Sato{" "}
-                      <span className="text-zinc-400">&bull; @kenji</span>
-                    </span>
-                  </div>
+                  <span className="truncate text-xs font-medium text-zinc-300">
+                    Be the first to review it
+                  </span>
 
                   <span className="shrink-0 bg-[#F5C518]/10 text-[#F5C518] text-[11px] font-medium px-2.5 py-1 rounded-full border border-[#F5C518]/20 flex items-center gap-1 whitespace-nowrap">
                     <Users className="h-3 w-3 shrink-0" />
