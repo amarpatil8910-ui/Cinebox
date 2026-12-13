@@ -1,0 +1,30 @@
+{
+  "name": "Cinebox — Social Film Diary & Live Chat",
+  "short_name": "Cinebox",
+  "description": "Track films, share 24-hour Watching Now stories, and chat with friends over rich movie cards.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F1014",
+  "theme_color": "#0F1014",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

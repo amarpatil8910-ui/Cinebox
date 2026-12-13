@@ -1,0 +1,44 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { DesktopSidebar } from "@/components/DesktopSidebar";
+import { BottomNav } from "@/components/BottomNav";
+import { useCinebox } from "@/context/CineboxContext";
+
+const AUTH_ROUTES = ["/login", "/signup"];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { supabaseUserEmail, isDemoMode, authInitialized } = useCinebox();
+
+  const isAuthRoute = AUTH_ROUTES.includes(pathname);
+  const isAuthenticated = Boolean(supabaseUserEmail) || isDemoMode;
+
+  useEffect(() => {
+    if (!isAuthRoute && authInitialized && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isAuthRoute, authInitialized, isAuthenticated, router]);
+
+  if (isAuthRoute) {
+    return <>{children}</>;
+  }
+
+  if (!authInitialized || !isAuthenticated) {
+    return <div className="min-h-screen bg-[#0F1014]" />;
+  }
+
+  return (
+    <>
+      <DesktopSidebar />
+      <div className="md:pl-56">
+        <main className="mx-auto min-h-screen w-full max-w-7xl px-4 pt-3 pb-24 md:px-6 md:py-3.5">
+          {children}
+        </main>
+      </div>
+      <BottomNav />
+    </>
+  );
+}
