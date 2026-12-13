@@ -136,6 +136,7 @@ interface CineboxContextValue {
   getFollowStatus: (userId: string) => FollowStatus;
   canMessageUser: (userId: string) => boolean;
   toggleFollowFriend: (friendId: string) => void;
+  searchUsers: (query: string) => Promise<UserProfile[]>;
   acceptIncomingRequest: (requestId: string) => Promise<void>;
   declineIncomingRequest: (requestId: string) => Promise<void>;
   sendMessage: (
@@ -355,26 +356,105 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // People discovery: real registered profiles only (excluding self)
+        // People discovery + follow graph: real registered profiles
+        // (excluding self), with follow statuses, incoming requests and
+        // follower/following counts hydrated from the follows table.
         const { data: allProfiles } = await supabase
           .from("profiles")
           .select("*")
           .neq("id", session.user.id)
           .limit(100);
 
-        if (allProfiles && active) {
-          setFriends(
-            allProfiles.map((p) => ({
+        const { data: myFollows } = await supabase
+          .from("follows")
+          .select("*")
+          .or(
+            `follower_id.eq.${session.user.id},following_id.eq.${session.user.id}`
+          )
+          .limit(1000);
+
+        const { data: acceptedFollows } = await supabase
+          .from("follows")
+          .select("follower_id, following_id")
+          .eq("status", "accepted")
+          .limit(1000);
+
+        if (active) {
+          const followersCountById = new Map<string, number>();
+          const followingCountById = new Map<string, number>();
+          for (const f of acceptedFollows ?? []) {
+            followersCountById.set(
+              f.following_id,
+              (followersCountById.get(f.following_id) ?? 0) + 1
+            );
+            followingCountById.set(
+              f.follower_id,
+              (followingCountById.get(f.follower_id) ?? 0) + 1
+            );
+          }
+
+          const outgoingStatus = new Map<string, FollowStatus>();
+          for (const f of myFollows ?? []) {
+            if (f.follower_id === session.user.id) {
+              outgoingStatus.set(
+                f.following_id,
+                f.status === "accepted" ? "following" : "requested"
+              );
+            }
+          }
+
+          const toUserProfile = (
+            p: NonNullable<typeof allProfiles>[number]
+          ): UserProfile => {
+            const status = outgoingStatus.get(p.id) ?? "none";
+            return {
               id: p.id,
               username: p.username,
               displayName: p.display_name || p.username,
               avatarUrl: p.avatar_url || "",
               bio: p.bio || "",
-              followersCount: 0,
-              followingCount: 0,
+              followersCount: followersCountById.get(p.id) ?? 0,
+              followingCount: followingCountById.get(p.id) ?? 0,
               favoriteGenres: p.favorite_genres || [],
-            }))
+              followStatus: status,
+              isFollowing: status === "following",
+            };
+          };
+
+          const profileById = new Map(
+            (allProfiles ?? []).map((p) => [p.id, p])
           );
+          setIncomingRequests(
+            (myFollows ?? [])
+              .filter(
+                (f) =>
+                  f.following_id === session.user.id && f.status === "pending"
+              )
+              .flatMap((f) => {
+                const prof = profileById.get(f.follower_id);
+                return prof
+                  ? [
+                      {
+                        id: f.id,
+                        user: toUserProfile(prof),
+                        createdAt: f.created_at,
+                      },
+                    ]
+                  : [];
+              })
+          );
+
+          if (allProfiles) {
+            setFriends(allProfiles.map(toUserProfile));
+          }
+
+          setCurrentUser((prev) => ({
+            ...prev,
+            followersCount:
+              followersCountById.get(session.user.id) ?? prev.followersCount,
+            followingCount:
+              followingCountById.get(session.user.id) ?? prev.followingCount,
+          }));
         }
 
         // Real watchlist + custom lists for the signed-in user
@@ -497,13 +577,13 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Fetch public community & friend reviews sorted by likes and recency
+      // Fetch the most recent public community reviews (all users),
+      // joined with each author's profile (name, @username, avatar).
       const { data: publicReviews } = await supabase
         .from("reviews")
         .select("*, profiles:user_id(id, username, display_name, avatar_url, bio, favorite_genres)")
-        .order("likes_count", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(50);
 
       const mapReviewRow = (
         r: NonNullable<typeof publicReviews>[number]
@@ -521,16 +601,12 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
                 favoriteGenres: prof.favorite_genres || [],
               }
             : {
-                id: session?.user?.id ?? r.user_id,
-                username: (
-                  session?.user?.email?.split("@")[0] ?? "user"
-                ).toLowerCase(),
-                displayName:
-                  session?.user?.user_metadata?.full_name ||
-                  session?.user?.user_metadata?.name ||
-                  session?.user?.email?.split("@")[0] ||
-                  "User",
-                avatarUrl: session?.user?.user_metadata?.avatar_url || "",
+                // Profile join missing: never attribute a review to the
+                // signed-in user — fall back to a neutral author.
+                id: r.user_id,
+                username: "user",
+                displayName: "Cinebox member",
+                avatarUrl: "",
                 bio: "",
                 followersCount: 0,
                 followingCount: 0,
@@ -711,6 +787,77 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
             };
             return [nextStory, ...prev];
           });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "reviews" },
+        async (payload) => {
+          const row = payload.new as { id?: string };
+          if (!row?.id) return;
+          const { data } = await supabase
+            .from("reviews")
+            .select(
+              "*, profiles:user_id(id, username, display_name, avatar_url, bio, favorite_genres)"
+            )
+            .eq("id", row.id)
+            .maybeSingle();
+          if (!data) return;
+
+          const prof = Array.isArray(data.profiles)
+            ? data.profiles[0]
+            : data.profiles;
+          const author: UserProfile = prof
+            ? {
+                id: prof.id,
+                username: prof.username,
+                displayName: prof.display_name || prof.username,
+                avatarUrl: prof.avatar_url || "",
+                bio: prof.bio || "",
+                followersCount: 0,
+                followingCount: 0,
+                favoriteGenres: prof.favorite_genres || [],
+              }
+            : {
+                id: data.user_id,
+                username: "user",
+                displayName: "Cinebox member",
+                avatarUrl: "",
+                bio: "",
+                followersCount: 0,
+                followingCount: 0,
+                favoriteGenres: [],
+              };
+
+          const review: ReviewItem = {
+            id: data.id,
+            userId: data.user_id,
+            user: author,
+            movie: {
+              id: data.tmdb_movie_id,
+              title: data.movie_title,
+              overview: "",
+              poster_path: data.movie_poster_path,
+              backdrop_path: data.movie_backdrop_path,
+              release_date: data.movie_release_date || "",
+              vote_average: Number(data.movie_vote_average || 0),
+              genre_ids: data.movie_genre_ids || [],
+            },
+            rating: Number(data.rating),
+            tags: data.tags || undefined,
+            reviewText: data.review_text || "",
+            watchedDate: data.watched_date,
+            isRewatch: Boolean(data.is_rewatch),
+            hasSpoiler: Boolean(data.has_spoiler),
+            likesCount: data.likes_count ?? 0,
+            isLiked: false,
+            comments: [],
+            createdAt: data.created_at,
+          };
+
+          setReviews((prev) =>
+            prev.some((r) => r.id === review.id) ? prev : [review, ...prev]
+          );
         }
       )
       .subscribe();
@@ -1181,6 +1328,98 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
   const canMessageUser = useCallback(
     (userId: string): boolean => getFollowStatus(userId) === "following",
     [getFollowStatus]
+  );
+
+  // Live user discovery: queries Supabase profiles by display name or
+  // @username (excluding the signed-in user), then merges results into
+  // the friends list so Follow/Unfollow works on search hits too.
+  const searchUsers = useCallback(
+    async (query: string): Promise<UserProfile[]> => {
+      const q = query
+        .trim()
+        .replace(/^@/, "")
+        .replace(/[,()%_\\]/g, " ")
+        .trim();
+      if (!q) return [];
+
+      const meId = currentUserRef.current.id;
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase || !isSupabaseConfigured() || !meId) {
+        const lower = q.toLowerCase();
+        return friendsRef.current.filter(
+          (f) =>
+            f.id !== meId &&
+            (f.displayName.toLowerCase().includes(lower) ||
+              f.username.toLowerCase().includes(lower))
+        );
+      }
+
+      const pattern = `%${q}%`;
+      const { data: rows } = await supabase
+        .from("profiles")
+        .select("*")
+        .neq("id", meId)
+        .or(`display_name.ilike.${pattern},username.ilike.${pattern}`)
+        .limit(20);
+
+      if (!rows || rows.length === 0) return [];
+
+      const { data: followRows } = await supabase
+        .from("follows")
+        .select("following_id, status")
+        .eq("follower_id", meId)
+        .in(
+          "following_id",
+          rows.map((r) => r.id)
+        );
+
+      const statusById = new Map<string, FollowStatus>();
+      for (const f of followRows ?? []) {
+        statusById.set(
+          f.following_id,
+          f.status === "accepted" ? "following" : "requested"
+        );
+      }
+
+      const results: UserProfile[] = rows.map((p) => {
+        const existing = friendsRef.current.find((f) => f.id === p.id);
+        const status =
+          existing?.followStatus ?? statusById.get(p.id) ?? "none";
+        return {
+          id: p.id,
+          username: p.username,
+          displayName: p.display_name || p.username,
+          avatarUrl: p.avatar_url || "",
+          bio: p.bio || "",
+          followersCount: existing?.followersCount ?? 0,
+          followingCount: existing?.followingCount ?? 0,
+          favoriteGenres: p.favorite_genres || [],
+          followStatus: status,
+          isFollowing: status === "following",
+        };
+      });
+
+      setFriends((prev) => {
+        const merged = [...prev];
+        for (const r of results) {
+          const idx = merged.findIndex((f) => f.id === r.id);
+          if (idx >= 0) {
+            merged[idx] = {
+              ...merged[idx],
+              ...r,
+              followersCount: merged[idx].followersCount || r.followersCount,
+              followingCount: merged[idx].followingCount || r.followingCount,
+            };
+          } else {
+            merged.push(r);
+          }
+        }
+        return merged;
+      });
+
+      return results;
+    },
+    []
   );
 
   const toggleFollowFriend = useCallback(
@@ -1956,6 +2195,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     getFollowStatus,
     canMessageUser,
     toggleFollowFriend,
+    searchUsers,
     acceptIncomingRequest,
     declineIncomingRequest,
     sendMessage,

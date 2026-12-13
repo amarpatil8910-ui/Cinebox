@@ -266,10 +266,14 @@ CREATE POLICY "Users can follow others"
 CREATE POLICY "Users can unfollow others"
   ON public.friendships FOR DELETE USING (auth.uid() = follower_id);
 
--- Follows (Request / Accept workflow)
-CREATE POLICY "Follows are viewable by participants or when accepted"
+-- Follows (Three-State Follow Request System for DM Gating)
+-- Public SELECT so users can discover each other, see follow status,
+-- and follower/following counts on public profiles.
+DROP POLICY IF EXISTS "Follows are viewable by participants or when accepted" ON public.follows;
+DROP POLICY IF EXISTS "Follows are viewable by everyone" ON public.follows;
+CREATE POLICY "Follows are viewable by everyone"
   ON public.follows FOR SELECT
-  USING (auth.uid() = follower_id OR auth.uid() = following_id OR status = 'accepted');
+  USING (TRUE);
 CREATE POLICY "Users can send follow requests"
   ON public.follows FOR INSERT
   WITH CHECK (auth.uid() = follower_id);
@@ -401,6 +405,24 @@ CREATE POLICY "Users can delete their own avatar"
   );
 
 -- ----------------------------------------------------------------------------
+-- 8D. TABLE GRANTS
+-- ----------------------------------------------------------------------------
+-- Signed-in users can read/write their social graph and content;
+-- anonymous visitors get read-only discovery on public tables.
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON public.profiles, public.friendships, public.follows,
+     public.reviews, public.review_likes, public.review_comments,
+     public.watchlist, public.custom_lists, public.stories,
+     public.messages, public.blocked_users
+  TO authenticated;
+
+GRANT SELECT
+  ON public.profiles, public.friendships, public.follows,
+     public.reviews, public.review_likes, public.review_comments,
+     public.watchlist, public.custom_lists, public.stories
+  TO anon;
+
+-- ----------------------------------------------------------------------------
 -- 9. ENABLE SUPABASE REALTIME
 -- ----------------------------------------------------------------------------
 DO $$
@@ -414,8 +436,15 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_publication_tables
-    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'stories'
+    WHERE pubname = 'supabase_realtime' AND tablename = 'stories'
   ) THEN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.stories;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND tablename = 'reviews'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.reviews;
   END IF;
 END $$;

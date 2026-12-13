@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -37,19 +37,34 @@ export function NotificationsDrawer() {
     declineIncomingRequest,
     getFollowStatus,
     toggleFollowFriend,
+    searchUsers,
   } = useCinebox();
 
   const [friendSearch, setFriendSearch] = useState("");
+  const [searchedPeople, setSearchedPeople] = useState<
+    Awaited<ReturnType<typeof searchUsers>> | null
+  >(null);
 
-  const filteredPeople = useMemo(() => {
-    const q = friendSearch.trim().replace(/^@/, "").toLowerCase();
-    if (!q) return friends;
-    return friends.filter(
-      (f) =>
-        f.displayName.toLowerCase().includes(q) ||
-        f.username.toLowerCase().includes(q)
-    );
-  }, [friends, friendSearch]);
+  // Live Supabase profiles search (debounced) by name / @username;
+  // falls back to the already-loaded people list when the query is empty.
+  useEffect(() => {
+    const q = friendSearch.trim();
+    if (!q) {
+      queueMicrotask(() => setSearchedPeople(null));
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const results = await searchUsers(q);
+      if (!cancelled) setSearchedPeople(results);
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [friendSearch, searchUsers]);
+
+  const filteredPeople = searchedPeople ?? friends;
 
   return (
     <AnimatePresence>
