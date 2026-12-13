@@ -69,6 +69,7 @@ interface CineboxContextValue {
   currentUser: UserProfile;
   settings: UserSettings;
   friends: UserProfile[];
+  followers: UserProfile[];
   reviews: ReviewItem[];
   stories: StoryItem[];
   watchlist: MovieSummary[];
@@ -135,7 +136,7 @@ interface CineboxContextValue {
   incomingRequests: IncomingFollowRequest[];
   getFollowStatus: (userId: string) => FollowStatus;
   canMessageUser: (userId: string) => boolean;
-  toggleFollowFriend: (friendId: string) => void;
+  toggleFollowFriend: (friendId: string) => Promise<void>;
   searchUsers: (query: string) => Promise<UserProfile[]>;
   acceptIncomingRequest: (requestId: string) => Promise<void>;
   declineIncomingRequest: (requestId: string) => Promise<void>;
@@ -173,6 +174,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<UserProfile>(EMPTY_USER_PROFILE);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
   const [friends, setFriends] = useState<UserProfile[]>([]);
+  const [followers, setFollowers] = useState<UserProfile[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<IncomingFollowRequest[]>(
     []
   );
@@ -192,10 +194,12 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
   const [needsProfileSetup, setNeedsProfileSetup] = useState(false);
   const currentUserRef = useRef(currentUser);
   const friendsRef = useRef(friends);
+  const reviewsRef = useRef(reviews);
   useEffect(() => {
     currentUserRef.current = currentUser;
     friendsRef.current = friends;
-  }, [currentUser, friends]);
+    reviewsRef.current = reviews;
+  }, [currentUser, friends, reviews]);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isQuickActionOpen, setQuickActionOpen] = useState(false);
@@ -441,6 +445,18 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
                       },
                     ]
                   : [];
+              })
+          );
+
+          setFollowers(
+            (myFollows ?? [])
+              .filter(
+                (f) =>
+                  f.following_id === session.user.id && f.status === "accepted"
+              )
+              .flatMap((f) => {
+                const prof = profileById.get(f.follower_id);
+                return prof ? [toUserProfile(prof)] : [];
               })
           );
 
@@ -967,21 +983,71 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
 
       const supabase = getSupabaseBrowserClient();
       if (supabase && supabaseUserEmail) {
-        await supabase.from("reviews").insert({
-          user_id: currentUser.id,
-          tmdb_movie_id: input.movie.id,
-          movie_title: input.movie.title,
-          movie_poster_path: input.movie.poster_path,
-          movie_backdrop_path: input.movie.backdrop_path,
-          movie_release_date: input.movie.release_date,
-          movie_vote_average: input.movie.vote_average,
-          movie_genre_ids: input.movie.genre_ids || [],
-          rating: input.rating,
-          tags: input.tags || {},
-          review_text: input.reviewText.trim(),
-          watched_date: input.watchedDate,
-          is_rewatch: input.isRewatch,
-          has_spoiler: input.hasSpoiler,
+        let actorId = currentUser.id;
+        if (!actorId) {
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          actorId = user?.id ?? "";
+        }
+        if (!actorId) {
+          setReviews((prev) => prev.filter((r) => r.id !== newReview.id));
+          showToast(
+            "Couldn't save review",
+            "Your session is not ready. Please log in again.",
+            "default"
+          );
+          return;
+        }
+
+        const { data: inserted, error } = await supabase
+          .from("reviews")
+          .insert({
+            user_id: actorId,
+            tmdb_movie_id: input.movie.id,
+            movie_title: input.movie.title,
+            movie_poster_path: input.movie.poster_path,
+            movie_backdrop_path: input.movie.backdrop_path,
+            movie_release_date: input.movie.release_date,
+            movie_vote_average: input.movie.vote_average,
+            movie_genre_ids: input.movie.genre_ids || [],
+            rating: input.rating,
+            tags: input.tags || {},
+            review_text: input.reviewText.trim(),
+            watched_date: input.watchedDate,
+            is_rewatch: input.isRewatch,
+            has_spoiler: input.hasSpoiler,
+          })
+          .select("*")
+          .single();
+
+        if (error || !inserted) {
+          setReviews((prev) => prev.filter((r) => r.id !== newReview.id));
+          showToast(
+            "Couldn't save review",
+            error?.message ?? "Supabase insert failed.",
+            "default"
+          );
+          return;
+        }
+
+        // Swap the optimistic temp ID for the real row ID (deduping
+        // against the realtime INSERT that may have already landed).
+        const realId = inserted.id as string;
+        const realCreatedAt =
+          (inserted.created_at as string | undefined) ?? newReview.createdAt;
+        setReviews((prev) => {
+          const mapped = prev.map((r) =>
+            r.id === newReview.id
+              ? { ...r, id: realId, createdAt: realCreatedAt }
+              : r
+          );
+          const seen = new Set<string>();
+          return mapped.filter((r) => {
+            if (seen.has(r.id)) return false;
+            seen.add(r.id);
+            return true;
+          });
         });
       }
 
@@ -1011,7 +1077,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
 
       const supabase = getSupabaseBrowserClient();
       if (supabase && supabaseUserEmail) {
-        await supabase
+        const { error } = await supabase
           .from("reviews")
           .update({
             tmdb_movie_id: input.movie.id,
@@ -1025,6 +1091,16 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
             has_spoiler: input.hasSpoiler,
           })
           .eq("id", reviewId);
+        if (error) {
+          const prevReview = reviewsRef.current.find((r) => r.id === reviewId);
+          if (prevReview) {
+            setReviews((prev) =>
+              prev.map((rev) => (rev.id === reviewId ? prevReview : rev))
+            );
+          }
+          showToast("Couldn't update review", error.message, "default");
+          return;
+        }
       }
 
       showToast("Review Updated", `${input.movie.title} (${input.rating}★)`, "gold");
@@ -1038,7 +1114,25 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
 
       const supabase = getSupabaseBrowserClient();
       if (supabase && supabaseUserEmail) {
-        await supabase.from("reviews").delete().eq("id", reviewId);
+        const { error } = await supabase
+          .from("reviews")
+          .delete()
+          .eq("id", reviewId);
+        if (error) {
+          const prevIndex = reviewsRef.current.findIndex(
+            (r) => r.id === reviewId
+          );
+          const prevReview = reviewsRef.current[prevIndex];
+          if (prevReview) {
+            setReviews((prev) => {
+              const restored = [...prev];
+              restored.splice(Math.min(prevIndex, restored.length), 0, prevReview);
+              return restored;
+            });
+          }
+          showToast("Couldn't delete review", error.message, "default");
+          return;
+        }
       }
 
       showToast("Review Deleted", undefined, "default");
@@ -1423,7 +1517,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleFollowFriend = useCallback(
-    (friendId: string) => {
+    async (friendId: string) => {
       const target = friendsRef.current.find((f) => f.id === friendId);
       if (!target) return;
 
@@ -1436,17 +1530,19 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       const wasAccepted = currentStatus === "following";
       const isNowAccepted = false;
       const followerDelta = wasAccepted ? -1 : 0;
+      const prevFollowingCount = currentUserRef.current.followingCount;
 
       setFriends((prev) =>
-        prev.map((f) => {
-          if (f.id !== friendId) return f;
-          return {
-            ...f,
-            followStatus: nextStatus,
-            isFollowing: isNowAccepted,
-            followersCount: Math.max(0, f.followersCount + followerDelta),
-          };
-        })
+        prev.map((f) =>
+          f.id !== friendId
+            ? f
+            : {
+                ...f,
+                followStatus: nextStatus,
+                isFollowing: isNowAccepted,
+                followersCount: Math.max(0, f.followersCount + followerDelta),
+              }
+        )
       );
 
       if (followerDelta !== 0) {
@@ -1454,6 +1550,64 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           followingCount: Math.max(0, prev.followingCount + followerDelta),
         }));
+      }
+
+      const rollback = (message: string) => {
+        setFriends((prev) =>
+          prev.map((f) => (f.id === friendId ? target : f))
+        );
+        setCurrentUser((prev) => ({
+          ...prev,
+          followingCount: prevFollowingCount,
+        }));
+        showToast("Couldn't update follow", message, "default");
+      };
+
+      const supabase = getSupabaseBrowserClient();
+      if (supabase && supabaseUserEmail) {
+        let actorId = currentUserRef.current.id;
+        if (!actorId) {
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          actorId = user?.id ?? "";
+        }
+        if (!actorId) {
+          rollback("Your session is not ready. Please log in again.");
+          return;
+        }
+
+        if (nextStatus === "none") {
+          const { error: followsError } = await supabase
+            .from("follows")
+            .delete()
+            .eq("follower_id", actorId)
+            .eq("following_id", friendId);
+          if (followsError) {
+            rollback(followsError.message);
+            return;
+          }
+          await supabase
+            .from("friendships")
+            .delete()
+            .eq("follower_id", actorId)
+            .eq("following_id", friendId);
+        } else {
+          const { error: followsError } = await supabase
+            .from("follows")
+            .upsert(
+              {
+                follower_id: actorId,
+                following_id: friendId,
+                status: "pending",
+              },
+              { onConflict: "follower_id,following_id" }
+            );
+          if (followsError) {
+            rollback(followsError.message);
+            return;
+          }
+        }
       }
 
       if (nextStatus === "requested") {
@@ -1467,33 +1621,8 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       } else {
         showToast(`Unfollowed ${target.displayName}`);
       }
-
-      const supabase = getSupabaseBrowserClient();
-      if (supabase && supabaseUserEmail) {
-        if (nextStatus === "none") {
-          void supabase
-            .from("follows")
-            .delete()
-            .eq("follower_id", currentUser.id)
-            .eq("following_id", friendId);
-          void supabase
-            .from("friendships")
-            .delete()
-            .eq("follower_id", currentUser.id)
-            .eq("following_id", friendId);
-        } else {
-          void supabase.from("follows").upsert(
-            {
-              follower_id: currentUser.id,
-              following_id: friendId,
-              status: "pending",
-            },
-            { onConflict: "follower_id,following_id" }
-          );
-        }
-      }
     },
-    [currentUser.id, showToast, supabaseUserEmail]
+    [showToast, supabaseUserEmail]
   );
 
   const acceptIncomingRequest = useCallback(
@@ -1510,9 +1639,64 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
         ...(existingFriend ?? targetReq.user),
         followStatus: "following",
         isFollowing: true,
+        followersCount: Math.max(
+          (existingFriend ?? targetReq.user).followersCount,
+          (existingFriend ?? targetReq.user).followersCount + 1
+        ),
       };
 
+      const supabase = getSupabaseBrowserClient();
+      if (supabase && supabaseUserEmail) {
+        const { error: acceptError } = await supabase
+          .from("follows")
+          .update({ status: "accepted" })
+          .eq("follower_id", targetReq.user.id)
+          .eq("following_id", currentUser.id);
+        if (acceptError) {
+          showToast(
+            "Couldn't accept request",
+            acceptError.message,
+            "default"
+          );
+          return;
+        }
+        const { error: reciprocalError } = await supabase
+          .from("follows")
+          .upsert(
+            {
+              follower_id: currentUser.id,
+              following_id: targetReq.user.id,
+              status: "accepted",
+            },
+            { onConflict: "follower_id,following_id" }
+          );
+        if (reciprocalError) {
+          showToast(
+            "Couldn't accept request",
+            reciprocalError.message,
+            "default"
+          );
+          return;
+        }
+        // Best-effort mirror into friendships (my outgoing row only,
+        // the other user's row is created by their own client).
+        await supabase.from("friendships").upsert(
+          {
+            follower_id: currentUser.id,
+            following_id: targetReq.user.id,
+          },
+          { onConflict: "follower_id,following_id" }
+        );
+      }
+
       setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
+      setFollowers((prev) =>
+        prev.some((f) => f.id === acceptedProfile.id)
+          ? prev.map((f) =>
+              f.id === acceptedProfile.id ? acceptedProfile : f
+            )
+          : [acceptedProfile, ...prev]
+      );
       setFriends((prev) => {
         const exists = prev.some((f) => f.id === acceptedProfile.id);
         if (exists) {
@@ -1532,23 +1716,6 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
         "Direct messaging is now unlocked in Social",
         "gold"
       );
-
-      const supabase = getSupabaseBrowserClient();
-      if (supabase && supabaseUserEmail) {
-        await supabase
-          .from("follows")
-          .update({ status: "accepted" })
-          .eq("follower_id", targetReq.user.id)
-          .eq("following_id", currentUser.id);
-        await supabase.from("follows").upsert(
-          {
-            follower_id: currentUser.id,
-            following_id: targetReq.user.id,
-            status: "accepted",
-          },
-          { onConflict: "follower_id,following_id" }
-        );
-      }
     },
     [currentUser.id, ensureUnlockedConversation, incomingRequests, showToast, supabaseUserEmail]
   );
@@ -1559,16 +1726,22 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       if (!targetReq) return;
 
       setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
-      showToast(`Declined follow request`, targetReq.user.displayName);
 
       const supabase = getSupabaseBrowserClient();
       if (supabase && supabaseUserEmail) {
-        await supabase
+        const { error } = await supabase
           .from("follows")
           .delete()
           .eq("follower_id", targetReq.user.id)
           .eq("following_id", currentUser.id);
+        if (error) {
+          setIncomingRequests((prev) => [targetReq, ...prev]);
+          showToast("Couldn't decline request", error.message, "default");
+          return;
+        }
       }
+
+      showToast(`Declined follow request`, targetReq.user.displayName);
     },
     [currentUser.id, incomingRequests, showToast, supabaseUserEmail]
   );
@@ -2086,6 +2259,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     setCurrentUser(EMPTY_USER_PROFILE);
     setSettings(DEFAULT_USER_SETTINGS);
     setFriends([]);
+    setFollowers([]);
     setIncomingRequests([]);
     setActivityNotifications([]);
     setReviews([]);
@@ -2130,6 +2304,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     currentUser,
     settings,
     friends,
+    followers,
     reviews,
     stories,
     watchlist,

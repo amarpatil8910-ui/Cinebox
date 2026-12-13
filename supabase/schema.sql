@@ -88,6 +88,12 @@ CREATE INDEX IF NOT EXISTS idx_friendships_following ON public.friendships(follo
 
 -- ----------------------------------------------------------------------------
 -- 2B. FOLLOWS (Three-State Follow Request System for DM Gating)
+-- This table doubles as the friend-request table:
+--   INSERT (follower_id = sender, following_id = receiver, status = 'pending')
+--     => a friend/follow request the receiver sees as incoming.
+--   UPDATE status = 'accepted' (both directions) => mutual friends who
+--     can message each other; DECLINE deletes the pending row.
+-- The public.friendships table mirrors accepted outgoing follows.
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.follows (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

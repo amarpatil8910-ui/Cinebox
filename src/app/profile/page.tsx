@@ -103,6 +103,7 @@ export default function ProfilePage() {
   const {
     currentUser,
     friends,
+    followers,
     settings,
     reviews,
     watchlist,
@@ -173,10 +174,10 @@ export default function ProfilePage() {
       return friends.filter((f) => f.isFollowing);
     }
     if (followModalMode === "followers") {
-      return friends.slice(0, 4);
+      return followers;
     }
     return [];
-  }, [followModalMode, friends]);
+  }, [followModalMode, friends, followers]);
 
   const myReviews = useMemo(
     () =>

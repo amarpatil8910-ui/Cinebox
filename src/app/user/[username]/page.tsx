@@ -223,18 +223,21 @@ export default function FriendProfilePage({
           .eq("user_id", profileRow.id)
           .order("created_at", { ascending: false }),
         supabase
-          .from("friendships")
+          .from("follows")
           .select("*", { count: "exact", head: true })
-          .eq("following_id", profileRow.id),
+          .eq("following_id", profileRow.id)
+          .eq("status", "accepted"),
         supabase
-          .from("friendships")
+          .from("follows")
           .select("*", { count: "exact", head: true })
-          .eq("follower_id", profileRow.id),
+          .eq("follower_id", profileRow.id)
+          .eq("status", "accepted"),
         supabase
-          .from("friendships")
+          .from("follows")
           .select("id")
           .eq("follower_id", currentUser.id)
           .eq("following_id", profileRow.id)
+          .eq("status", "accepted")
           .maybeSingle(),
         supabase
           .from("follows")
