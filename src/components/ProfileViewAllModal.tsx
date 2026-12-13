@@ -72,16 +72,18 @@ export function ProfileViewAllModal({
 
   // Reset the "+ Add Films" panel whenever a different section/list opens
   useEffect(() => {
-    setAddFilmsOpen(false);
-    setAddSearch("");
+    queueMicrotask(() => {
+      setAddFilmsOpen(false);
+      setAddSearch("");
+    });
   }, [section]);
 
   // Same TMDB search/trending helper used by MovieSearchPicker (+ New List)
   useEffect(() => {
     if (!addFilmsOpen) return;
     let cancelled = false;
-    setAddLoading(true);
     const timer = setTimeout(async () => {
+      if (!cancelled) setAddLoading(true);
       const data = addSearch.trim()
         ? await searchAllMedia(addSearch, "all")
         : await getTrendingAll("all");

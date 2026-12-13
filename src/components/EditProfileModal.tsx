@@ -8,7 +8,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import {
   GENRE_PREFERENCE_OPTIONS,
   PRESET_AVATARS,
-} from "@/lib/mock-data";
+} from "@/lib/defaults";
 import { cn } from "@/lib/utils";
 
 interface EditProfileModalProps {

@@ -36,7 +36,6 @@ import {
   ProfileViewAllModal,
 } from "@/components/ProfileViewAllModal";
 import { FollowListModal } from "@/components/FollowListModal";
-import { FRIEND_COLLECTIONS } from "@/lib/mock-data";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 import { TMDB_GENRE_MAP } from "@/lib/tmdb";
 import {
@@ -138,7 +137,6 @@ export default function FriendProfilePage({
     toggleWatchlist,
     getFollowStatus,
     toggleFollowFriend,
-    simulateAcceptOutgoingRequest,
     toggleLikeReview,
     openShareModal,
   } = useCinebox();
@@ -338,19 +336,19 @@ export default function FriendProfilePage({
   const friendFavorites = useMemo(() => {
     if (remoteData) return remoteData.favorites;
     if (!localFriend) return [];
-    return FRIEND_COLLECTIONS[localFriend.id]?.favorites ?? [];
+    return [];
   }, [remoteData, localFriend]);
 
   const friendWatchlist = useMemo(() => {
     if (remoteData) return remoteData.watchlist;
     if (!localFriend) return [];
-    return FRIEND_COLLECTIONS[localFriend.id]?.watchlist ?? [];
+    return [];
   }, [remoteData, localFriend]);
 
   const friendLists = useMemo(() => {
     if (remoteData) return remoteData.lists;
     if (!localFriend) return [];
-    return FRIEND_COLLECTIONS[localFriend.id]?.lists ?? [];
+    return [];
   }, [remoteData, localFriend]);
 
   const friendReviews = useMemo(() => {
@@ -419,15 +417,19 @@ export default function FriendProfilePage({
   // Deep link from a shared review in Messages: ?tab=reviews&reviewId=<id>
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("tab") === "reviews") setActiveTab("reviews");
+    if (params.get("tab") === "reviews") {
+      queueMicrotask(() => setActiveTab("reviews"));
+    }
     const reviewId = params.get("reviewId");
     if (!reviewId || appliedReviewParamRef.current === reviewId) return;
     const exists = writtenReviews.some((r) => r.id === reviewId);
     if (!exists) return;
     appliedReviewParamRef.current = reviewId;
-    setActiveTab("reviews");
-    setDeepLinkedReviewId(reviewId);
-    setHighlightedReviewId(reviewId);
+    queueMicrotask(() => {
+      setActiveTab("reviews");
+      setDeepLinkedReviewId(reviewId);
+      setHighlightedReviewId(reviewId);
+    });
   }, [writtenReviews]);
 
   // Scroll the highlighted review into view, then fade the ring
@@ -652,16 +654,6 @@ export default function FriendProfilePage({
                     >
                       <Lock className="h-4 w-4" />
                       Message
-                    </button>
-                  )}
-
-                  {effectiveFollowStatus === "requested" && localFriend && (
-                    <button
-                      type="button"
-                      onClick={() => simulateAcceptOutgoingRequest(friendProfile.id)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#F5C518]/30 bg-[#F5C518]/10 px-3 py-1.5 text-xs font-semibold text-[#F5C518] transition-colors hover:bg-[#F5C518]/20"
-                    >
-                      Demo: Simulate Accept
                     </button>
                   )}
                 </div>

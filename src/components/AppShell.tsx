@@ -11,10 +11,10 @@ const AUTH_ROUTES = ["/login", "/signup"];
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { supabaseUserEmail, isDemoMode, authInitialized } = useCinebox();
+  const { supabaseUserEmail, authInitialized } = useCinebox();
 
   const isAuthRoute = AUTH_ROUTES.includes(pathname);
-  const isAuthenticated = Boolean(supabaseUserEmail) || isDemoMode;
+  const isAuthenticated = Boolean(supabaseUserEmail);
 
   useEffect(() => {
     if (!isAuthRoute && authInitialized && !isAuthenticated) {

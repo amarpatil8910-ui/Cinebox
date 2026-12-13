@@ -813,7 +813,7 @@ export async function searchAllMedia(
     return filterByMediaType(filtered, mediaFilter);
   }
 
-  // Fallback global search across seeded catalog
+  // Fallback global search across the offline catalog
   const lower = trimmed.toLowerCase();
   return filterByMediaType(
     FALLBACK_MOVIES.filter(

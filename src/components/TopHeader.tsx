@@ -56,7 +56,7 @@ export function TopHeader({
               ? supabaseUserEmail
                 ? "Live Sync"
                 : "Sign In"
-              : "Demo Mode"}
+              : "Not Configured"}
           </span>
         </button>
         {rightAction}

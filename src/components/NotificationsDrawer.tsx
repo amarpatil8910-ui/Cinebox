@@ -35,11 +35,8 @@ export function NotificationsDrawer() {
     closeNotificationsDrawer,
     acceptIncomingRequest,
     declineIncomingRequest,
-    autoAcceptFollowDemo,
-    setAutoAcceptFollowDemo,
     getFollowStatus,
     toggleFollowFriend,
-    simulateAcceptOutgoingRequest,
   } = useCinebox();
 
   const [friendSearch, setFriendSearch] = useState("");
@@ -115,33 +112,11 @@ export function NotificationsDrawer() {
             <div className="flex-1 space-y-7 overflow-y-auto px-5 py-5">
               {/* SECTION 1 — FOLLOW REQUESTS */}
               <section>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <UserCheck className="h-4 w-4 text-[#F5C518]" />
-                    <h3 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-                      Follow Requests ({incomingRequests.length})
-                    </h3>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setAutoAcceptFollowDemo(!autoAcceptFollowDemo)}
-                    title="Auto-accept outgoing follow requests in Demo Mode"
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
-                      autoAcceptFollowDemo
-                        ? "border-[#F5C518]/50 bg-[#F5C518]/15 text-[#F5C518]"
-                        : "border-white/10 bg-[#0F1014] text-zinc-300 hover:text-white"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "h-1.5 w-1.5 rounded-full",
-                        autoAcceptFollowDemo ? "bg-[#F5C518]" : "bg-zinc-400"
-                      )}
-                    />
-                    Auto-Accept: {autoAcceptFollowDemo ? "ON" : "OFF"}
-                  </button>
+                <div className="mb-3 flex items-center gap-2">
+                  <UserCheck className="h-4 w-4 text-[#F5C518]" />
+                  <h3 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
+                    Follow Requests ({incomingRequests.length})
+                  </h3>
                 </div>
 
                 {incomingRequests.length === 0 ? (
@@ -390,16 +365,6 @@ export function NotificationsDrawer() {
                               size="sm"
                               onClick={() => toggleFollowFriend(person.id)}
                             />
-                            {status === "requested" && (
-                              <button
-                                type="button"
-                                onClick={() => simulateAcceptOutgoingRequest(person.id)}
-                                title="Simulate acceptance in Demo Mode"
-                                className="rounded-full border border-[#F5C518]/30 bg-[#F5C518]/10 px-2.5 py-1 text-xs font-semibold text-[#F5C518] hover:bg-[#F5C518]/20"
-                              >
-                                Simulate
-                              </button>
-                            )}
                           </div>
                         </div>
                       );

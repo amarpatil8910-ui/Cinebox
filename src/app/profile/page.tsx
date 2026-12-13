@@ -117,7 +117,6 @@ export default function ProfilePage() {
     addComment,
     toggleFavorite,
     toggleWatchlist,
-    resetDemoState,
   } = useCinebox();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("watchlist");
@@ -131,7 +130,7 @@ export default function ProfilePage() {
 
   // Reset to the first page whenever the review search query changes
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => setCurrentPage(1));
   }, [reviewsSearch]);
   const [listsViewMode, setListsViewMode] = useState<ViewMode>("list");
   const [revealedListSpoilers, setRevealedListSpoilers] = useState<
@@ -153,8 +152,8 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!isWatchlistModalOpen) return;
     let cancelled = false;
-    setWatchlistSearchLoading(true);
     const timer = setTimeout(async () => {
+      if (!cancelled) setWatchlistSearchLoading(true);
       const data = watchlistSearch.trim()
         ? await searchAllMedia(watchlistSearch, "all")
         : await getTrendingAll("all");
@@ -231,27 +230,26 @@ export default function ProfilePage() {
   );
   const safeReviewsPage = Math.min(currentPage, totalPages);
   const paginatedReviews = filteredReviews.slice(
-    (currentPage - 1) * 10,
-    currentPage * 10
+    (safeReviewsPage - 1) * 10,
+    safeReviewsPage * 10
   );
-
-  // Keep currentPage within bounds if the filtered list shrinks
-  useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [currentPage, totalPages]);
 
   // Deep link from a shared review in Messages: ?tab=reviews&reviewId=<id>
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("tab") === "reviews") setActiveTab("reviews");
+    if (params.get("tab") === "reviews") {
+      queueMicrotask(() => setActiveTab("reviews"));
+    }
     const reviewId = params.get("reviewId");
     if (!reviewId || appliedReviewParamRef.current === reviewId) return;
     const idx = writtenReviews.findIndex((r) => r.id === reviewId);
     if (idx === -1) return;
     appliedReviewParamRef.current = reviewId;
-    setActiveTab("reviews");
-    setCurrentPage(Math.floor(idx / 10) + 1);
-    setHighlightedReviewId(reviewId);
+    queueMicrotask(() => {
+      setActiveTab("reviews");
+      setCurrentPage(Math.floor(idx / 10) + 1);
+      setHighlightedReviewId(reviewId);
+    });
   }, [writtenReviews]);
 
   // Scroll the highlighted review into view, then fade the ring
@@ -1277,16 +1275,6 @@ export default function ProfilePage() {
                 })}
               </div>
             )}
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={resetDemoState}
-              className="rounded-xl border border-white/10 bg-[#181A20] px-4 py-2 text-xs font-medium text-zinc-400 hover:text-[#F4F4F6] md:text-sm"
-            >
-              Reset Seeded Demo Data
-            </button>
           </div>
         </section>
       )}

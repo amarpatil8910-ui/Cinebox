@@ -134,7 +134,7 @@ export function DesktopSidebar() {
               ? supabaseUserEmail
                 ? "Live Sync"
                 : "Sign In"
-              : "Demo Mode"}
+              : "Not Configured"}
           </span>
           <span
             className={`h-2 w-2 rounded-full ${

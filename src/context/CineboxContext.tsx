@@ -27,23 +27,11 @@ import {
   UserSettings,
 } from "@/types/cinebox";
 import {
-  CURRENT_USER,
-  INITIAL_ACTIVITY_NOTIFICATIONS,
-  INITIAL_CONVERSATIONS,
-  INITIAL_FAVORITES,
-  INITIAL_INCOMING_REQUESTS,
-  INITIAL_LISTS,
-  INITIAL_REVIEWS,
-  INITIAL_STORIES,
-  INITIAL_USER_SETTINGS,
-  INITIAL_WATCHLIST,
-  MOCK_FRIENDS,
-} from "@/lib/mock-data";
+  DEFAULT_USER_SETTINGS,
+  EMPTY_USER_PROFILE,
+} from "@/lib/defaults";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 import { compressAvatarFile } from "@/lib/utils";
-
-const STORAGE_KEY = "cinebox_state_v1";
-const DEMO_MODE_KEY = "cinebox_demo_mode_v1";
 
 interface NewReviewInput {
   movie: MovieSummary;
@@ -90,9 +78,7 @@ interface CineboxContextValue {
   totalUnreadMessages: number;
   isLiveSupabase: boolean;
   supabaseUserEmail: string | null;
-  isDemoMode: boolean;
   authInitialized: boolean;
-  enterDemoMode: () => void;
   resetPasswordForEmail: (email: string) => Promise<string | null>;
   toasts: ToastMessage[];
   // Modals & sheets
@@ -146,12 +132,9 @@ interface CineboxContextValue {
   createList: (input: NewListInput) => Promise<void>;
   updateListMovies: (listId: string, movies: MovieSummary[]) => Promise<void>;
   incomingRequests: IncomingFollowRequest[];
-  autoAcceptFollowDemo: boolean;
-  setAutoAcceptFollowDemo: (enabled: boolean) => void;
   getFollowStatus: (userId: string) => FollowStatus;
   canMessageUser: (userId: string) => boolean;
   toggleFollowFriend: (friendId: string) => void;
-  simulateAcceptOutgoingRequest: (friendId: string) => void;
   acceptIncomingRequest: (requestId: string) => Promise<void>;
   declineIncomingRequest: (requestId: string) => Promise<void>;
   sendMessage: (
@@ -175,38 +158,29 @@ interface CineboxContextValue {
     displayName: string
   ) => Promise<string | null>;
   signOutSupabase: () => Promise<void>;
-  resetDemoState: () => void;
 }
 
 const CineboxContext = createContext<CineboxContextValue | null>(null);
 
-function filterActive24hStories(list: StoryItem[]): StoryItem[] {
-  const nowMs = Date.now();
-  return list.filter((s) => new Date(s.expiresAt).getTime() > nowMs);
-}
-
 export function CineboxProvider({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<UserProfile>(CURRENT_USER);
-  const [settings, setSettings] = useState<UserSettings>(INITIAL_USER_SETTINGS);
-  const [friends, setFriends] = useState<UserProfile[]>(MOCK_FRIENDS);
+  const [currentUser, setCurrentUser] = useState<UserProfile>(EMPTY_USER_PROFILE);
+  const [settings, setSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
+  const [friends, setFriends] = useState<UserProfile[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<IncomingFollowRequest[]>(
-    INITIAL_INCOMING_REQUESTS
+    []
   );
   const [activityNotifications, setActivityNotifications] = useState<ActivityNotification[]>(
-    INITIAL_ACTIVITY_NOTIFICATIONS
+    []
   );
-  const [autoAcceptFollowDemo, setAutoAcceptFollowDemo] = useState(false);
-  const [reviews, setReviews] = useState<ReviewItem[]>(INITIAL_REVIEWS);
-  const [stories, setStories] = useState<StoryItem[]>(() => filterActive24hStories(INITIAL_STORIES));
-  const [watchlist, setWatchlist] = useState<MovieSummary[]>(INITIAL_WATCHLIST);
-  const [favorites, setFavorites] = useState<MovieSummary[]>(INITIAL_FAVORITES);
-  const [lists, setLists] = useState<MovieList[]>(INITIAL_LISTS);
-  const [conversations, setConversations] = useState<Conversation[]>(INITIAL_CONVERSATIONS);
-  const [hydrated, setHydrated] = useState(false);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [stories, setStories] = useState<StoryItem[]>([]);
+  const [watchlist, setWatchlist] = useState<MovieSummary[]>([]);
+  const [favorites, setFavorites] = useState<MovieSummary[]>([]);
+  const [lists, setLists] = useState<MovieList[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
 
   const isLiveSupabase = useMemo(() => isSupabaseConfigured(), []);
   const [supabaseUserEmail, setSupabaseUserEmail] = useState<string | null>(null);
-  const [isDemoMode, setIsDemoMode] = useState(false);
   const [authInitialized, setAuthInitialized] = useState(false);
   const currentUserRef = useRef(currentUser);
   const friendsRef = useRef(friends);
@@ -258,169 +232,16 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // Load fallback state from localStorage once on mount
+  // No local/offline fallback: Supabase is the source of truth.
+  // When it is not configured, mark auth initialized so the shell
+  // redirects to /login (which surfaces a configuration error).
   useEffect(() => {
     queueMicrotask(() => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const resolvePortrait = (url: string | undefined, userId: string): string => {
-            if (!url || !url.includes("dicebear.com")) return url || "";
-            if (userId === CURRENT_USER.id) return CURRENT_USER.avatarUrl;
-            const seeded = MOCK_FRIENDS.find((f) => f.id === userId);
-            return seeded ? seeded.avatarUrl : "";
-          };
-
-          if (parsed.currentUser) {
-            setCurrentUser({
-              ...parsed.currentUser,
-              avatarUrl: resolvePortrait(parsed.currentUser.avatarUrl, parsed.currentUser.id),
-            });
-          }
-          if (parsed.settings) {
-            setSettings({ ...INITIAL_USER_SETTINGS, ...parsed.settings });
-          }
-          if (parsed.friends) {
-            const loadedFriends = (parsed.friends as UserProfile[]).map((f) => {
-              const status: FollowStatus =
-                f.followStatus ?? (f.isFollowing ? "following" : "none");
-              return {
-                ...f,
-                followStatus: status,
-                isFollowing: status === "following",
-                avatarUrl: resolvePortrait(f.avatarUrl, f.id),
-              };
-            });
-            const loadedIds = new Set(loadedFriends.map((f) => f.id));
-            const newSeededFriends = MOCK_FRIENDS.filter((f) => !loadedIds.has(f.id));
-            setFriends([...loadedFriends, ...newSeededFriends]);
-          }
-          if (Array.isArray(parsed.incomingRequests)) {
-            setIncomingRequests(
-              (parsed.incomingRequests as IncomingFollowRequest[]).map((req) => ({
-                ...req,
-                user: {
-                  ...req.user,
-                  avatarUrl: resolvePortrait(req.user.avatarUrl, req.user.id),
-                },
-              }))
-            );
-          }
-          if (Array.isArray(parsed.activityNotifications)) {
-            setActivityNotifications(
-              (parsed.activityNotifications as ActivityNotification[]).map((n) => ({
-                ...n,
-                actor: {
-                  ...n.actor,
-                  avatarUrl: resolvePortrait(n.actor.avatarUrl, n.actor.id),
-                },
-              }))
-            );
-          }
-          if (typeof parsed.autoAcceptFollowDemo === "boolean") {
-            setAutoAcceptFollowDemo(parsed.autoAcceptFollowDemo);
-          }
-          if (parsed.reviews) {
-            const loadedReviews = (parsed.reviews as ReviewItem[]).map((r) => ({
-              ...r,
-              user: {
-                ...r.user,
-                avatarUrl: resolvePortrait(r.user.avatarUrl, r.userId),
-              },
-              comments: (r.comments || []).map((c) => ({
-                ...c,
-                userAvatar: resolvePortrait(c.userAvatar, c.userId),
-              })),
-            }));
-            const loadedRevIds = new Set(loadedReviews.map((r) => r.id));
-            const newSeededReviews = INITIAL_REVIEWS.filter((r) => !loadedRevIds.has(r.id));
-            setReviews([...loadedReviews, ...newSeededReviews]);
-          }
-          if (parsed.stories) {
-            setStories(
-              filterActive24hStories(
-                (parsed.stories as StoryItem[]).map((s) => ({
-                  ...s,
-                  user: {
-                    ...s.user,
-                    avatarUrl: resolvePortrait(s.user.avatarUrl, s.userId),
-                  },
-                }))
-              )
-            );
-          }
-          if (parsed.watchlist) setWatchlist(parsed.watchlist);
-          if (parsed.favorites) setFavorites(parsed.favorites);
-          if (parsed.lists) setLists(parsed.lists);
-          if (parsed.conversations) {
-            setConversations(
-              (parsed.conversations as Conversation[]).map((c) => ({
-                ...c,
-                friend: {
-                  ...c.friend,
-                  avatarUrl: resolvePortrait(c.friend.avatarUrl, c.friend.id),
-                },
-              }))
-            );
-          }
-        }
-      } catch {
-        // Ignore corrupted local storage
-      }
-      try {
-        if (localStorage.getItem(DEMO_MODE_KEY) === "true") {
-          setIsDemoMode(true);
-        }
-      } catch {
-        // Ignore storage read errors
-      }
       if (!isSupabaseConfigured()) {
         setAuthInitialized(true);
       }
-      setHydrated(true);
     });
   }, []);
-
-  // Persist local state changes
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          currentUser,
-          settings,
-          reviews,
-          stories,
-          watchlist,
-          favorites,
-          lists,
-          conversations,
-          friends,
-          incomingRequests,
-          activityNotifications,
-          autoAcceptFollowDemo,
-        })
-      );
-    } catch {
-      // Ignore quota errors
-    }
-  }, [
-    hydrated,
-    currentUser,
-    settings,
-    reviews,
-    stories,
-    watchlist,
-    favorites,
-    lists,
-    conversations,
-    friends,
-    incomingRequests,
-    activityNotifications,
-    autoAcceptFollowDemo,
-  ]);
 
   // Connect to Supabase if keys exist
   useEffect(() => {
@@ -447,38 +268,98 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
           .eq("id", session.user.id)
           .maybeSingle();
 
-        if (profileRow && active) {
+        // First login (Google/email): create a real profile from auth metadata
+        let resolvedProfile = profileRow;
+        if (!resolvedProfile && active) {
+          const meta = session.user.user_metadata ?? {};
+          const emailHandle = (session.user.email?.split("@")[0] || "user")
+            .replace(/[^a-zA-Z0-9_]/g, "_")
+            .toLowerCase();
+          const initialUsername =
+            (typeof meta.username === "string" && meta.username) || emailHandle;
+          const initialDisplayName =
+            meta.full_name || meta.name || meta.display_name || emailHandle;
+          const initialAvatar =
+            typeof meta.avatar_url === "string" ? meta.avatar_url : "";
+          const { data: createdProfile } = await supabase
+            .from("profiles")
+            .insert({
+              id: session.user.id,
+              username: initialUsername,
+              display_name: initialDisplayName,
+              avatar_url: initialAvatar,
+            })
+            .select("*")
+            .maybeSingle();
+          resolvedProfile = createdProfile ?? null;
+          if (!resolvedProfile && active) {
+            setCurrentUser({
+              id: session.user.id,
+              username: initialUsername,
+              displayName: initialDisplayName,
+              avatarUrl: initialAvatar,
+              bio: "",
+              followersCount: 0,
+              followingCount: 0,
+              favoriteGenres: [],
+            });
+          }
+        }
+
+        if (resolvedProfile && active) {
           setCurrentUser((prev) => ({
             ...prev,
-            id: profileRow.id,
-            username: profileRow.username || prev.username,
-            displayName: profileRow.display_name || prev.displayName,
-            avatarUrl: profileRow.avatar_url || prev.avatarUrl,
-            bio: profileRow.bio ?? prev.bio,
-            favoriteGenres: profileRow.favorite_genres?.length
-              ? profileRow.favorite_genres
+            id: resolvedProfile.id,
+            username: resolvedProfile.username || prev.username,
+            displayName: resolvedProfile.display_name || prev.displayName,
+            avatarUrl: resolvedProfile.avatar_url || prev.avatarUrl,
+            bio: resolvedProfile.bio ?? prev.bio,
+            favoriteGenres: resolvedProfile.favorite_genres?.length
+              ? resolvedProfile.favorite_genres
               : prev.favoriteGenres,
           }));
           setSettings((prev) => ({
             ...prev,
             isPrivate:
-              typeof profileRow.is_private === "boolean"
-                ? profileRow.is_private
+              typeof resolvedProfile.is_private === "boolean"
+                ? resolvedProfile.is_private
                 : prev.isPrivate,
-            storyVisibility: profileRow.story_visibility || prev.storyVisibility,
-            dmPermission: profileRow.dm_permission || prev.dmPermission,
+            storyVisibility: resolvedProfile.story_visibility || prev.storyVisibility,
+            dmPermission: resolvedProfile.dm_permission || prev.dmPermission,
             defaultSpoilerProtection:
-              typeof profileRow.default_spoiler_protection === "boolean"
-                ? profileRow.default_spoiler_protection
+              typeof resolvedProfile.default_spoiler_protection === "boolean"
+                ? resolvedProfile.default_spoiler_protection
                 : prev.defaultSpoilerProtection,
-            streamingRegion: profileRow.streaming_region || prev.streamingRegion,
-            notifications: profileRow.notification_prefs
-              ? { ...prev.notifications, ...profileRow.notification_prefs }
+            streamingRegion: resolvedProfile.streaming_region || prev.streamingRegion,
+            notifications: resolvedProfile.notification_prefs
+              ? { ...prev.notifications, ...resolvedProfile.notification_prefs }
               : prev.notifications,
           }));
-          if (Array.isArray(profileRow.favorites)) {
-            setFavorites(profileRow.favorites);
+          if (Array.isArray(resolvedProfile.favorites)) {
+            setFavorites(resolvedProfile.favorites);
           }
+        }
+
+        // People discovery: real registered profiles only (excluding self)
+        const { data: allProfiles } = await supabase
+          .from("profiles")
+          .select("*")
+          .neq("id", session.user.id)
+          .limit(100);
+
+        if (allProfiles && active) {
+          setFriends(
+            allProfiles.map((p) => ({
+              id: p.id,
+              username: p.username,
+              displayName: p.display_name || p.username,
+              avatarUrl: p.avatar_url || "",
+              bio: p.bio || "",
+              followersCount: 0,
+              followingCount: 0,
+              favoriteGenres: p.favorite_genres || [],
+            }))
+          );
         }
 
         // Real watchlist + custom lists for the signed-in user
@@ -624,7 +505,22 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
                 followingCount: 0,
                 favoriteGenres: prof.favorite_genres || [],
               }
-            : CURRENT_USER;
+            : {
+                id: session?.user?.id ?? r.user_id,
+                username: (
+                  session?.user?.email?.split("@")[0] ?? "user"
+                ).toLowerCase(),
+                displayName:
+                  session?.user?.user_metadata?.full_name ||
+                  session?.user?.user_metadata?.name ||
+                  session?.user?.email?.split("@")[0] ||
+                  "User",
+                avatarUrl: session?.user?.user_metadata?.avatar_url || "",
+                bio: "",
+                followersCount: 0,
+                followingCount: 0,
+                favoriteGenres: [],
+              };
 
           return {
             id: r.id,
@@ -755,7 +651,16 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
               friendsRef.current.find((f) => f.id === row.user_id) ||
               (row.user_id === currentUserRef.current.id
                 ? currentUserRef.current
-                : MOCK_FRIENDS[0]);
+                : {
+                    id: row.user_id,
+                    username: "",
+                    displayName: "Unknown",
+                    avatarUrl: "",
+                    bio: "",
+                    followersCount: 0,
+                    followingCount: 0,
+                    favoriteGenres: [],
+                  });
             const nextStory: StoryItem = {
               id: row.id,
               userId: row.user_id,
@@ -1257,16 +1162,12 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       const currentStatus: FollowStatus =
         target.followStatus ?? (target.isFollowing ? "following" : "none");
 
-      let nextStatus: FollowStatus = "requested";
-      if (currentStatus === "none") {
-        nextStatus = autoAcceptFollowDemo ? "following" : "requested";
-      } else {
-        nextStatus = "none";
-      }
+      const nextStatus: FollowStatus =
+        currentStatus === "none" ? "requested" : "none";
 
       const wasAccepted = currentStatus === "following";
-      const isNowAccepted = nextStatus === "following";
-      const followerDelta = (isNowAccepted ? 1 : 0) - (wasAccepted ? 1 : 0);
+      const isNowAccepted = false;
+      const followerDelta = wasAccepted ? -1 : 0;
 
       setFriends((prev) =>
         prev.map((f) => {
@@ -1287,21 +1188,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
         }));
       }
 
-      if (nextStatus === "following") {
-        ensureUnlockedConversation({
-          ...target,
-          followStatus: "following",
-          isFollowing: true,
-          followersCount: Math.max(0, target.followersCount + followerDelta),
-        });
-        showToast(
-          `Following ${target.displayName}`,
-          autoAcceptFollowDemo
-            ? "Auto-accepted in Demo Mode — DMs unlocked"
-            : `${target.tasteMatch ?? 80}% Taste Match`,
-          "violet"
-        );
-      } else if (nextStatus === "requested") {
+      if (nextStatus === "requested") {
         showToast(
           `Follow request sent to ${target.displayName}`,
           "Direct messages unlock once accepted",
@@ -1327,68 +1214,18 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
             .eq("follower_id", currentUser.id)
             .eq("following_id", friendId);
         } else {
-          const dbStatus = nextStatus === "following" ? "accepted" : "pending";
           void supabase.from("follows").upsert(
             {
               follower_id: currentUser.id,
               following_id: friendId,
-              status: dbStatus,
+              status: "pending",
             },
             { onConflict: "follower_id,following_id" }
           );
-          if (dbStatus === "accepted") {
-            void supabase
-              .from("friendships")
-              .upsert({ follower_id: currentUser.id, following_id: friendId });
-          }
         }
       }
     },
-    [autoAcceptFollowDemo, currentUser.id, ensureUnlockedConversation, showToast, supabaseUserEmail]
-  );
-
-  const simulateAcceptOutgoingRequest = useCallback(
-    (friendId: string) => {
-      const target = friendsRef.current.find((f) => f.id === friendId);
-      if (!target) return;
-      const currentStatus: FollowStatus =
-        target.followStatus ?? (target.isFollowing ? "following" : "none");
-      if (currentStatus === "following") return;
-
-      const updatedFriend: UserProfile = {
-        ...target,
-        followStatus: "following",
-        isFollowing: true,
-        followersCount: target.followersCount + 1,
-      };
-      setFriends((prev) =>
-        prev.map((f) => (f.id === friendId ? updatedFriend : f))
-      );
-      setCurrentUser((prev) => ({
-        ...prev,
-        followingCount: prev.followingCount + 1,
-      }));
-      ensureUnlockedConversation(updatedFriend);
-
-      showToast(
-        `${target.displayName} accepted your follow request`,
-        "Direct messaging is now unlocked",
-        "gold"
-      );
-
-      const supabase = getSupabaseBrowserClient();
-      if (supabase && supabaseUserEmail) {
-        void supabase.from("follows").upsert(
-          {
-            follower_id: currentUser.id,
-            following_id: friendId,
-            status: "accepted",
-          },
-          { onConflict: "follower_id,following_id" }
-        );
-      }
-    },
-    [currentUser.id, ensureUnlockedConversation, showToast, supabaseUserEmail]
+    [currentUser.id, showToast, supabaseUserEmail]
   );
 
   const acceptIncomingRequest = useCallback(
@@ -1578,24 +1415,13 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const enterDemoMode = useCallback(() => {
-    try {
-      localStorage.setItem(DEMO_MODE_KEY, "true");
-    } catch {
-      // Ignore storage errors
-    }
-    setIsDemoMode(true);
-    setAuthModalOpen(false);
-    showToast("Demo Mode active", "Explore Cinebox with sample film logs", "gold");
-  }, [showToast]);
-
   const resetPasswordForEmail = useCallback(
     async (email: string): Promise<string | null> => {
       const trimmed = email.trim();
       if (!trimmed) return "Enter your email address above first.";
       const supabase = getSupabaseBrowserClient();
       if (!supabase) {
-        return "Password reset requires Supabase keys in .env.local. Use Continue in Demo Mode below.";
+        return "Password reset requires Supabase. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local.";
       }
       const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
         redirectTo: `${window.location.origin}/auth/callback?next=/settings`,
@@ -1611,7 +1437,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     async (email: string, password: string): Promise<string | null> => {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) {
-        return "Supabase keys are not configured in .env.local. Click 'Continue in Demo Mode' below.";
+        return "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local, then restart the dev server.";
       }
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) return error.message;
@@ -1632,7 +1458,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     ): Promise<string | null> => {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) {
-        return "Supabase keys are not configured in .env.local. Click 'Continue in Demo Mode' below.";
+        return "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local, then restart the dev server.";
       }
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -1746,7 +1572,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
         );
       };
 
-      // Immediately update local context & localStorage preview
+      // Immediately update local context preview
       applyAvatarEverywhere(nextUrl);
 
       const supabase = getSupabaseBrowserClient();
@@ -1879,61 +1705,38 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     [showToast, supabaseUserEmail]
   );
 
+  const clearSessionState = useCallback(() => {
+    setSupabaseUserEmail(null);
+    setCurrentUser(EMPTY_USER_PROFILE);
+    setSettings(DEFAULT_USER_SETTINGS);
+    setFriends([]);
+    setIncomingRequests([]);
+    setActivityNotifications([]);
+    setReviews([]);
+    setStories([]);
+    setWatchlist([]);
+    setFavorites([]);
+    setLists([]);
+    setConversations([]);
+  }, []);
+
   const deleteAccount = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
     if (supabase && supabaseUserEmail) {
       await supabase.auth.signOut();
     }
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(DEMO_MODE_KEY);
-    setIsDemoMode(false);
-    setSupabaseUserEmail(null);
-    setCurrentUser(CURRENT_USER);
-    setSettings(INITIAL_USER_SETTINGS);
-    setFriends(MOCK_FRIENDS);
-    setIncomingRequests(INITIAL_INCOMING_REQUESTS);
-    setActivityNotifications(INITIAL_ACTIVITY_NOTIFICATIONS);
-    setAutoAcceptFollowDemo(false);
-    setReviews(INITIAL_REVIEWS);
-    setStories(filterActive24hStories(INITIAL_STORIES));
-    setWatchlist(INITIAL_WATCHLIST);
-    setFavorites(INITIAL_FAVORITES);
-    setLists(INITIAL_LISTS);
-    setConversations(INITIAL_CONVERSATIONS);
-    showToast("Account deleted", "Local session cleared and signed out");
-  }, [showToast, supabaseUserEmail]);
+    clearSessionState();
+    showToast("Account deleted", "Signed out and cleared local session");
+  }, [clearSessionState, showToast, supabaseUserEmail]);
 
   const signOutSupabase = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
       await supabase.auth.signOut();
     }
-    try {
-      localStorage.removeItem(DEMO_MODE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
-    setIsDemoMode(false);
-    setSupabaseUserEmail(null);
+    clearSessionState();
     showToast("Signed out");
-  }, [showToast]);
-
-  const resetDemoState = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setCurrentUser(CURRENT_USER);
-    setSettings(INITIAL_USER_SETTINGS);
-    setFriends(MOCK_FRIENDS);
-    setIncomingRequests(INITIAL_INCOMING_REQUESTS);
-    setActivityNotifications(INITIAL_ACTIVITY_NOTIFICATIONS);
-    setAutoAcceptFollowDemo(false);
-    setReviews(INITIAL_REVIEWS);
-    setStories(filterActive24hStories(INITIAL_STORIES));
-    setWatchlist(INITIAL_WATCHLIST);
-    setFavorites(INITIAL_FAVORITES);
-    setLists(INITIAL_LISTS);
-    setConversations(INITIAL_CONVERSATIONS);
-    showToast("Demo data reset", "Restored fresh seeded Cinebox state");
-  }, [showToast]);
+  }, [clearSessionState, showToast]);
 
   const totalUnreadMessages = useMemo(
     () => conversations.reduce((acc, c) => acc + c.unreadCount, 0),
@@ -1960,9 +1763,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     totalUnreadMessages,
     isLiveSupabase,
     supabaseUserEmail,
-    isDemoMode,
     authInitialized,
-    enterDemoMode,
     resetPasswordForEmail,
     toasts,
     isQuickActionOpen,
@@ -2014,12 +1815,9 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     createList,
     updateListMovies,
     incomingRequests,
-    autoAcceptFollowDemo,
-    setAutoAcceptFollowDemo,
     getFollowStatus,
     canMessageUser,
     toggleFollowFriend,
-    simulateAcceptOutgoingRequest,
     acceptIncomingRequest,
     declineIncomingRequest,
     sendMessage,
@@ -2034,7 +1832,6 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     signInWithSupabase,
     signUpWithSupabase,
     signOutSupabase,
-    resetDemoState,
   };
 
   return <CineboxContext.Provider value={value}>{children}</CineboxContext.Provider>;

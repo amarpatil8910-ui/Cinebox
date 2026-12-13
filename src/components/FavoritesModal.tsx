@@ -36,9 +36,11 @@ export function FavoritesModal() {
 
   useEffect(() => {
     if (isFavoritesModalOpen) {
-      setSelectedFavorites(favorites);
-      setFavSearch("");
-      setFavResults([]);
+      queueMicrotask(() => {
+        setSelectedFavorites(favorites);
+        setFavSearch("");
+        setFavResults([]);
+      });
     }
     // Sync draft only when the modal opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,13 +49,15 @@ export function FavoritesModal() {
   // Same TMDB search helper used by MovieSearchPicker
   useEffect(() => {
     if (!favSearch.trim()) {
-      setFavResults([]);
-      setFavSearchLoading(false);
+      queueMicrotask(() => {
+        setFavResults([]);
+        setFavSearchLoading(false);
+      });
       return;
     }
     let cancelled = false;
-    setFavSearchLoading(true);
     const timer = setTimeout(async () => {
+      if (!cancelled) setFavSearchLoading(true);
       const data = await searchAllMedia(favSearch, "all");
       if (!cancelled) {
         setFavResults(data.slice(0, 10));

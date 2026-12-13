@@ -64,7 +64,6 @@ function SocialPageContent() {
     toggleFollowFriend,
     getFollowStatus,
     canMessageUser,
-    simulateAcceptOutgoingRequest,
     showToast,
   } = useCinebox();
 
@@ -716,15 +715,6 @@ function SocialPageContent() {
                 size="sm"
                 onClick={() => toggleFollowFriend(friend.id)}
               />
-              {friendFollowStatus === "requested" && (
-                <button
-                  type="button"
-                  onClick={() => simulateAcceptOutgoingRequest(friend.id)}
-                  className="rounded-full border border-[#F5C518]/30 bg-[#F5C518]/10 px-3 py-1.5 text-xs font-semibold text-[#F5C518] hover:bg-[#F5C518]/20"
-                >
-                  Simulate Accept
-                </button>
-              )}
             </div>
           </div>
         )}

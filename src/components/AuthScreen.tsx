@@ -28,9 +28,7 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
   const {
     signInWithSupabase,
     signUpWithSupabase,
-    enterDemoMode,
     resetPasswordForEmail,
-    showToast,
   } = useCinebox();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -91,13 +89,9 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
     setInfoMsg(null);
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
-      showToast(
-        "Demo environment",
-        "Google OAuth needs Supabase keys. Opening Demo Mode...",
-        "gold"
+      setError(
+        "Google sign-in requires Supabase. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local, then restart the dev server."
       );
-      enterDemoMode();
-      router.push("/");
       return;
     }
     const { error: oauthErr } = await supabase.auth.signInWithOAuth({
@@ -109,11 +103,6 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
     if (oauthErr) {
       setError(oauthErr.message);
     }
-  };
-
-  const handleDemoMode = () => {
-    enterDemoMode();
-    router.push("/");
   };
 
   return (
@@ -318,7 +307,7 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
                       required
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Amar Kapoor"
+                      placeholder="Your full name"
                       className={INPUT_CLASS}
                     />
                   </div>
@@ -469,13 +458,13 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
 
             {/* Footer */}
             <p className="text-center text-xs text-zinc-400">
-              Just browsing?{" "}
+              New to Cinebox?{" "}
               <button
                 type="button"
-                onClick={handleDemoMode}
+                onClick={() => switchMode(mode === "login" ? "signup" : "login")}
                 className="font-semibold text-[#F5C518] hover:underline"
               >
-                Continue in Demo Mode
+                {mode === "login" ? "Create an account" : "Log in"}
               </button>
             </p>
           </div>

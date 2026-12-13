@@ -76,7 +76,7 @@ export function AuthModal() {
             {!isLiveSupabase ? (
               <div className="space-y-3 rounded-2xl border border-white/[0.06] bg-[#0F1014] p-4 text-sm text-zinc-400">
                 <p className="font-semibold text-[#F4F4F6]">
-                  Running in Seeded Demo Mode
+                  Supabase Not Configured
                 </p>
                 <p className="leading-relaxed">
                   Add <code className="text-[#F5C518]">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
@@ -102,7 +102,7 @@ export function AuthModal() {
                     }}
                     className="flex-1 rounded-xl border border-white/10 bg-[#181A20] py-2 text-xs font-semibold text-zinc-200 hover:bg-white/5"
                   >
-                    Exit Demo Mode
+                    Sign Out
                   </button>
                 </div>
               </div>
