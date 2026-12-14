@@ -962,10 +962,10 @@ export default function ProfilePage() {
 
       {/* TAB 3: WATCHLISTS & FAVOURITES */}
       {activeTab === "watchlist" && (
-        <section className="space-y-0 md:space-y-8">
+        <section className="-mx-1 space-y-0 md:mx-0 md:space-y-8">
           {/* 1. Favorites Showcase */}
-          <div className="border-t border-white/10 py-2.5 md:py-6">
-            <div className="mb-2 flex items-center justify-between gap-2 px-1 md:mb-3">
+          <div className="border-t border-white/10 pt-2.5 pb-5 md:py-6">
+            <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
                 Favorites ({favorites.length})
               </h2>
@@ -989,7 +989,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
+            <div className="grid grid-cols-4 gap-1.5 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
               {previewFavorites.map((fav) => {
                 const isSeries = fav.media_type === "tv";
                 const href = getMediaHref(fav);
@@ -1063,8 +1063,8 @@ export default function ProfilePage() {
           </div>
 
           {/* 2. Personal Watchlist */}
-          <div className="border-t border-white/10 py-2.5 md:py-6">
-            <div className="mb-2 flex items-center justify-between gap-2 px-1 md:mb-3">
+          <div className="border-t border-white/10 pt-5 pb-2.5 md:py-6">
+            <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
                 Personal Watchlist ({watchlist.length})
               </h2>
@@ -1092,7 +1092,7 @@ export default function ProfilePage() {
                 Your watchlist is empty.
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
+              <div className="grid grid-cols-4 gap-1.5 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
                 {previewWatchlist.map((movie) => {
                   const isSeries = movie.media_type === "tv";
                   const href = getMediaHref(movie);
