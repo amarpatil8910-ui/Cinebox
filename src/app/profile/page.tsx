@@ -16,6 +16,7 @@ import {
   Loader2,
   MessageCircle,
   MessageSquareQuote,
+  MoreVertical,
   Pencil,
   Plus,
   RotateCcw,
@@ -24,6 +25,7 @@ import {
   Settings,
   Share2,
   Star,
+  Trash2,
   X,
 } from "lucide-react";
 import { useCinebox } from "@/context/CineboxContext";
@@ -113,6 +115,7 @@ export default function ProfilePage() {
     openFavoritesModal,
     openReviewModal,
     openEditReviewModal,
+    deleteReview,
     openShareModal,
     toggleLikeReview,
     addComment,
@@ -127,6 +130,7 @@ export default function ProfilePage() {
   const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(null);
   const appliedReviewParamRef = useRef<string | null>(null);
   const [openCommentReviewId, setOpenCommentReviewId] = useState<string | null>(null);
+  const [openMenuReviewId, setOpenMenuReviewId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
 
   // Reset to the first page whenever the review search query changes
@@ -537,35 +541,57 @@ export default function ProfilePage() {
       {/* TAB 2: REVIEWS */}
       {activeTab === "reviews" && (
         <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-              ALL REVIEWS ({filteredReviews.length})
-            </span>
-            <div className="flex items-center gap-2.5">
+          <div className="px-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
+                ALL REVIEWS ({filteredReviews.length})
+              </span>
+              <div className="flex items-center gap-2.5">
+                <input
+                  type="text"
+                  value={reviewsSearch}
+                  onChange={(e) => setReviewsSearch(e.target.value)}
+                  placeholder="Search reviews by title or keyword..."
+                  aria-label="Search reviews"
+                  className="hidden w-56 bg-[#181A20] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:border-[#F5C518] focus:outline-none md:block"
+                />
+                <span className="hidden shrink-0 md:block">
+                  <ViewModeToggle
+                    value={reviewsViewMode}
+                    onChange={setReviewsViewMode}
+                    label="Reviews view mode"
+                  />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReviewsSearch("");
+                    setCurrentPage(1);
+                    openReviewModal(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5C518] text-black text-xs font-semibold whitespace-nowrap shadow-sm transition-colors hover:bg-[#e5b714] md:rounded-xl md:px-3.5 md:py-2"
+                >
+                  + Add Review
+                </button>
+              </div>
+            </div>
+            {/* Mobile-only second row: search + view toggle */}
+            <div className="mt-2.5 flex items-center gap-2 md:hidden">
               <input
                 type="text"
                 value={reviewsSearch}
                 onChange={(e) => setReviewsSearch(e.target.value)}
-                placeholder="Search reviews by title or keyword..."
+                placeholder="Search reviews by title"
                 aria-label="Search reviews"
-                className="w-44 bg-[#181A20] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:border-[#F5C518] focus:outline-none md:w-56"
+                className="h-10 flex-1 min-w-0 bg-[#181A20] border border-white/10 rounded-xl px-3.5 text-sm text-white focus:border-[#F5C518] focus:outline-none"
               />
-              <ViewModeToggle
-                value={reviewsViewMode}
-                onChange={setReviewsViewMode}
-                label="Reviews view mode"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setReviewsSearch("");
-                  setCurrentPage(1);
-                  openReviewModal(null);
-                }}
-                className="bg-[#F5C518] hover:bg-[#e5b714] text-black font-semibold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition-colors"
-              >
-                + Add Review
-              </button>
+              <span className="flex h-10 shrink-0 items-center">
+                <ViewModeToggle
+                  value={reviewsViewMode}
+                  onChange={setReviewsViewMode}
+                  label="Reviews view mode"
+                />
+              </span>
             </div>
           </div>
 
@@ -600,7 +626,7 @@ export default function ProfilePage() {
                     key={rev.id}
                     id={`review-${rev.id}`}
                     className={cn(
-                      "cinebox-card flex items-start gap-4 rounded-xl p-4 transition-colors hover:border-white/15 md:p-5",
+                      "cinebox-card flex items-start gap-3 rounded-xl p-4 transition-colors hover:border-white/15 md:gap-4 md:p-5",
                       highlightedReviewId === rev.id && "ring-2 ring-[#F5C518]"
                     )}
                   >
@@ -615,12 +641,79 @@ export default function ProfilePage() {
                         releaseDate={rev.movie.release_date}
                         size="w185"
                         compact
-                        className="aspect-[2/3] h-auto w-16 rounded-xl sm:w-20"
+                        className="aspect-[2/3] h-auto w-14 rounded-md md:w-20 md:rounded-xl"
                       />
                     </Link>
 
                     <div className="min-w-0 flex-1">
-                      <div className="mb-2 flex items-center justify-between gap-3">
+                      {/* Mobile header: title/year + ⋮ menu, stars, timestamp */}
+                      <div className="md:hidden">
+                        <div className="flex items-start justify-between gap-2">
+                          <Link
+                            href={getMediaHref(rev.movie)}
+                            className="min-w-0 flex-1 text-base font-semibold leading-snug text-white"
+                          >
+                            {rev.movie.title}{" "}
+                            <span className="text-xs font-normal whitespace-nowrap text-zinc-400">
+                              ({getReleaseYear(rev.movie.release_date)})
+                            </span>
+                          </Link>
+                          <div className="relative shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenMenuReviewId(
+                                  openMenuReviewId === rev.id ? null : rev.id
+                                )
+                              }
+                              aria-label={`More options for ${rev.movie.title}`}
+                              aria-haspopup="menu"
+                              aria-expanded={openMenuReviewId === rev.id}
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+                            >
+                              <MoreVertical className="h-5 w-5" />
+                            </button>
+                            {openMenuReviewId === rev.id && (
+                              <div
+                                role="menu"
+                                className="absolute top-9 right-0 z-20 w-44 rounded-xl border border-white/10 bg-[#1C1E26] py-1 shadow-xl"
+                              >
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuReviewId(null);
+                                    openEditReviewModal(rev);
+                                  }}
+                                  className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-zinc-200 transition-colors hover:bg-white/10"
+                                >
+                                  <Pencil className="h-4 w-4" /> Edit Review
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuReviewId(null);
+                                    void deleteReview(rev.id);
+                                  }}
+                                  className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-rose-300 transition-colors hover:bg-white/10"
+                                >
+                                  <Trash2 className="h-4 w-4" /> Delete Review
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <span className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-[#F5C518]">
+                          <Star className="h-4 w-4 fill-[#F5C518]" />
+                          {rev.rating.toFixed(1)}
+                        </span>
+                        <p className="mt-0.5 text-xs whitespace-nowrap text-zinc-400">
+                          Logged {formatRelativeTime(rev.createdAt)}
+                        </p>
+                      </div>
+
+                      <div className="mb-2 hidden items-center justify-between gap-3 md:flex">
                         <span className="text-xs text-zinc-400">
                           Logged {formatRelativeTime(rev.createdAt)}
                         </span>
@@ -679,7 +772,7 @@ export default function ProfilePage() {
                         </div>
                       </div>
 
-                      <div className="mb-2.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <div className="mb-2.5 hidden min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 md:flex">
                         <Link
                           href={getMediaHref(rev.movie)}
                           className="truncate text-base font-bold leading-snug text-white hover:text-[#F5C518]"
@@ -703,12 +796,58 @@ export default function ProfilePage() {
                             }
                           }}
                           className={cn(
-                            "line-clamp-3 text-sm leading-[1.65] text-zinc-200 md:text-[15px]",
+                            "mt-2.5 line-clamp-3 text-sm leading-relaxed text-zinc-200 md:mt-0 md:text-[15px] md:leading-[1.65]",
                             blurred && "cursor-pointer blur-sm select-none"
                           )}
                         >
                           {rev.reviewText}
                         </p>
+                      </div>
+
+                      {/* Mobile footer actions */}
+                      <div className="mt-3 flex items-center justify-between border-t border-white/10 px-1 pt-2.5 md:hidden">
+                        <button
+                          type="button"
+                          onClick={() => toggleLikeReview(rev.id)}
+                          aria-label={`Like ${rev.movie.title}`}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 text-sm font-medium transition-colors",
+                            rev.isLiked
+                              ? "text-rose-400"
+                              : "text-zinc-400 hover:text-zinc-100"
+                          )}
+                        >
+                          <Heart
+                            className={cn(
+                              "h-4 w-4",
+                              rev.isLiked && "fill-rose-400"
+                            )}
+                          />
+                          {rev.likesCount}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuReviewId(null);
+                            setOpenCommentReviewId(
+                              openCommentReviewId === rev.id ? null : rev.id
+                            );
+                            setReplyText('');
+                          }}
+                          aria-label={`Toggle comments on ${rev.movie.title}`}
+                          className="inline-flex items-center gap-1.5 text-sm text-zinc-400 transition-colors hover:text-white"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                          {rev.comments?.length || 0}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openShareModal(rev.movie, rev)}
+                          aria-label={`Share ${rev.movie.title} to chat`}
+                          className="inline-flex items-center justify-center rounded-full p-1.5 text-zinc-400 transition-colors hover:bg-[#7C5CFF]/20 hover:text-[#C4B5FD]"
+                        >
+                          <Share2 className="h-4 w-4" />
+                        </button>
                       </div>
 
                       {openCommentReviewId === rev.id && (
