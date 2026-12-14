@@ -15,6 +15,15 @@ const INPUT_CLASS =
 const OPPENHEIMER_POSTER =
   "https://image.tmdb.org/t/p/w185/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg";
 
+const MOBILE_POSTERS = [
+  "https://image.tmdb.org/t/p/w185/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+  "https://image.tmdb.org/t/p/w185/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+  "https://image.tmdb.org/t/p/w185/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+  "https://image.tmdb.org/t/p/w185/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+  "https://image.tmdb.org/t/p/w185/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg",
+  "https://image.tmdb.org/t/p/w185/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+];
+
 const ASPECT_METRICS = [
   { label: "Story", score: "9.5", widthClass: "w-[95%]" },
   { label: "Direction", score: "9.8", widthClass: "w-[98%]" },
@@ -104,9 +113,9 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#0F1014] text-white flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden font-sans">
-      {/* Illuminated Cinema Poster Gallery Backdrop */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden select-none">
+    <div className="relative flex min-h-screen w-full items-start justify-center overflow-hidden bg-[#0b0d12] p-4 font-sans text-white sm:p-6 md:items-center md:bg-[#0F1014] lg:p-8">
+      {/* Illuminated Cinema Poster Gallery Backdrop (desktop/tablet) */}
+      <div className="pointer-events-none absolute inset-0 hidden select-none overflow-hidden md:block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/cinema-wall.jpg"
@@ -121,12 +130,40 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
         <div className="absolute inset-0 bg-gradient-to-b from-[#0F1014]/45 via-transparent to-[#0F1014]/85" />
       </div>
 
+      {/* Mobile movie poster wall (vertical screens) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 select-none overflow-hidden md:hidden"
+      >
+        <div className="absolute inset-x-0 top-0 -rotate-6 scale-110 opacity-30">
+          <div className="grid grid-cols-3 gap-2.5 px-3 pt-3">
+            {MOBILE_POSTERS.map((src) => (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                key={src}
+                src={src}
+                alt=""
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.style.opacity = "0";
+                }}
+                className="aspect-[2/3] w-full rounded-md border border-white/10 bg-[#181A20] object-cover"
+              />
+            ))}
+          </div>
+        </div>
+        {/* Golden ambient glow behind the brand */}
+        <div className="absolute top-8 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-[#F5C518]/10 blur-3xl" />
+        {/* Cinema gradient fading posters into dark behind the card */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0b0d12]/60 via-[#0b0d12]/85 to-[#0b0d12]" />
+      </div>
+
       {/* Main Split-Screen Container */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-10 lg:flex-row lg:items-center">
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-2 md:gap-10 lg:flex-row lg:items-center">
         {/* LEFT HALF: Brand, Editorial Headline & Floating Product Preview Card */}
-        <div className="w-full lg:w-[60%] flex flex-col justify-between p-4 sm:p-8 md:p-12 lg:p-16 relative z-10">
-          {/* Brand Header (Top-Left) */}
-          <div className="flex items-center gap-3 mb-10 lg:mb-14">
+        <div className="relative z-10 flex w-full flex-col justify-between p-0 pt-6 pb-4 md:p-12 lg:w-[60%] lg:p-16">
+          {/* Brand Header (Top-Left on desktop, compact centered on mobile) */}
+          <div className="flex flex-col items-center gap-2 text-center md:mb-10 md:flex-row md:gap-3 md:text-left lg:mb-14">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/app-icon.png"
@@ -134,17 +171,20 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
               className="h-11 w-11 shrink-0 rounded-xl object-contain shadow-lg ring-1 ring-white/10"
             />
             <div>
-              <span className="block text-2xl font-bold tracking-tight text-white leading-none">
+              <span className="block text-xl font-bold tracking-tight text-white leading-none md:text-2xl">
                 Cinesay
               </span>
-              <span className="mt-1 block text-xs text-[#F5C518] font-medium tracking-wide">
+              <span className="mt-1 hidden text-xs text-[#F5C518] font-medium tracking-wide md:block">
                 Social Film Diary
               </span>
             </div>
           </div>
+          <p className="mt-2 text-center text-sm text-zinc-300 md:hidden">
+            Review movies. Share with friends.
+          </p>
 
           {/* Core Punchy Headline */}
-          <div className="my-2 lg:my-6">
+          <div className="my-2 hidden md:block lg:my-6">
             <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-none mb-2">
               Review movies.
             </h1>
@@ -157,7 +197,7 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
           </div>
 
           {/* Floating Product Preview Card */}
-          <div className="bg-[#181A20]/80 backdrop-blur-md border border-white/10 rounded-2xl p-4 max-w-md shadow-lg flex flex-col gap-3">
+          <div className="bg-[#181A20]/80 backdrop-blur-md border border-white/10 rounded-2xl p-4 max-w-md shadow-lg hidden flex-col gap-3 md:flex">
             <div className="flex items-start gap-3.5">
               {/* Mini Vertical Oppenheimer Poster */}
               <div className="h-24 w-16 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#0F1014] shadow-md">
@@ -239,7 +279,7 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
 
         {/* RIGHT HALF: Floating Frosted Auth Panel */}
         <div className="w-full lg:w-[40%] flex items-center justify-center relative z-10">
-          <div className="w-full max-w-[440px] bg-[#181A20]/90 backdrop-blur-xl border border-white/10 rounded-2xl p-7 sm:p-9 shadow-2xl flex flex-col gap-6">
+          <div className="mt-2 flex w-full max-w-[440px] flex-col gap-4 rounded-2xl border border-white/10 bg-[#14161d]/95 p-5 shadow-2xl backdrop-blur-md md:mt-0 md:gap-6 md:bg-[#181A20]/90 md:p-9 md:backdrop-blur-xl">
             {/* Pill Toggle Switcher */}
             <div className="bg-[#0F1014] p-1 rounded-xl border border-white/[0.08] grid grid-cols-2">
               <button
