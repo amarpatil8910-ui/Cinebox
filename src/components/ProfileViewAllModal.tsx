@@ -304,8 +304,8 @@ export function ProfileViewAllModal({
                       className={cn(
                         "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors md:text-sm",
                         mediaFilter === f.key
-                          ? "bg-[#7C5CFF] text-white"
-                          : "border border-white/10 bg-[#0F1014] text-zinc-400"
+                          ? "bg-[#F5C518] text-[#0F1014]"
+                          : "border border-white/10 bg-[#181A20] text-zinc-400 hover:text-white"
                       )}
                     >
                       {f.label}

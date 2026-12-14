@@ -21,47 +21,65 @@ import {
 import { MovieSummary } from "@/types/cinebox";
 import { cn, getMediaHref, getReleaseYear } from "@/lib/utils";
 
-const MEDIA_FILTERS: Array<{ key: MediaFilter; label: string }> = [
-  { key: "all", label: "All" },
-  { key: "movie", label: "Movies" },
-  { key: "tv", label: "TV Series" },
-];
+type ActiveFilterKey =
+  | "all"
+  | "movie"
+  | "tv"
+  | "global"
+  | "indian"
+  | "korean"
+  | "japanese"
+  | "european"
+  | "indie";
 
-const REGION_FILTERS = [
-  { key: "all", label: "Global Trending" },
-  { key: "indian", label: "Indian & Bollywood" },
-  { key: "korean", label: "Korean" },
-  { key: "japanese", label: "Japanese" },
-  { key: "european", label: "European" },
-  { key: "indie", label: "Indie Gems" },
+// One unified pill row: media-type and region pills share a single
+// selection state, so exactly one pill is ever highlighted.
+const FILTERS: Array<{
+  key: ActiveFilterKey;
+  label: string;
+  region: string;
+  media: MediaFilter;
+}> = [
+  { key: "all", label: "All", region: "all", media: "all" },
+  { key: "movie", label: "Movies", region: "all", media: "movie" },
+  { key: "tv", label: "TV Series", region: "all", media: "tv" },
+  { key: "global", label: "Global Trending", region: "all", media: "all" },
+  { key: "indian", label: "Indian & Bollywood", region: "indian", media: "all" },
+  { key: "korean", label: "Korean", region: "korean", media: "all" },
+  { key: "japanese", label: "Japanese", region: "japanese", media: "all" },
+  { key: "european", label: "European", region: "european", media: "all" },
+  { key: "indie", label: "Indie Gems", region: "indie", media: "all" },
 ];
 
 export default function ExplorePage() {
   const { isInWatchlist, toggleWatchlist } = useCinebox();
   const [query, setQuery] = useState("");
-  const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
-  const [region, setRegion] = useState("all");
+  const [activeFilter, setActiveFilter] = useState<ActiveFilterKey>("global");
   const [items, setItems] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const active = FILTERS.find((f) => f.key === activeFilter) ?? FILTERS[3];
+
   useEffect(() => {
-    let active = true;
+    let activeRequest = true;
     const timer = setTimeout(async () => {
       setLoading(true);
+      const entry =
+        FILTERS.find((f) => f.key === activeFilter) ?? FILTERS[3];
       const results = query.trim()
-        ? await searchAllMedia(query, mediaFilter)
-        : await discoverRegionalMovies(region, mediaFilter);
-      if (active) {
+        ? await searchAllMedia(query, entry.media)
+        : await discoverRegionalMovies(entry.region, entry.media);
+      if (activeRequest) {
         setItems(results);
         setLoading(false);
       }
     }, 300);
 
     return () => {
-      active = false;
+      activeRequest = false;
       clearTimeout(timer);
     };
-  }, [query, region, mediaFilter]);
+  }, [query, activeFilter]);
 
   return (
     <div>
@@ -102,43 +120,24 @@ export default function ExplorePage() {
           )}
         </div>
 
-        {/* Media Type Pills + Regional Cinema Pills */}
+        {/* Unified filter pills: exactly one active (yellow) at a time */}
         <div className="no-scrollbar mt-4 mb-6 flex items-center gap-2.5 overflow-x-auto pb-1">
-          {MEDIA_FILTERS.map((mf) => (
+          {FILTERS.map((f) => (
             <button
-              key={mf.key}
+              key={f.key}
               type="button"
-              onClick={() => setMediaFilter(mf.key)}
+              onClick={() => setActiveFilter(f.key)}
+              aria-pressed={activeFilter === f.key}
               className={cn(
                 "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-all shrink-0",
-                mediaFilter === mf.key
-                  ? "border border-transparent bg-[#7C5CFF] text-white shadow-[0_0_12px_rgba(124,92,255,0.35)]"
+                activeFilter === f.key
+                  ? "border border-transparent bg-[#F5C518] font-semibold text-[#0F1014] shadow-[0_0_12px_rgba(245,197,24,0.35)]"
                   : "border border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"
               )}
             >
-              {mf.label}
+              {f.label}
             </button>
           ))}
-          {!query.trim() && (
-            <>
-              <span className="mx-1 h-5 w-px shrink-0 bg-white/10" />
-              {REGION_FILTERS.map((rf) => (
-                <button
-                  key={rf.key}
-                  type="button"
-                  onClick={() => setRegion(rf.key)}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-all shrink-0",
-                    region === rf.key
-                      ? "border border-transparent bg-[#F5C518] text-[#0F1014]"
-                      : "border border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"
-                  )}
-                >
-                  {rf.label}
-                </button>
-              ))}
-            </>
-          )}
         </div>
       </div>
 
@@ -146,9 +145,7 @@ export default function ExplorePage() {
       <section className="mb-8">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            {query.trim()
-              ? `Results for "${query.trim()}"`
-              : REGION_FILTERS.find((r) => r.key === region)?.label}
+            {query.trim() ? `Results for "${query.trim()}"` : active.label}
           </h2>
           <span className="text-xs text-zinc-400">{items.length} titles</span>
         </div>
@@ -167,7 +164,7 @@ export default function ExplorePage() {
             <Film className="mb-2 h-6 w-6 text-zinc-400" />
             <p className="text-base font-bold text-zinc-100">No titles found</p>
             <p className="mt-1 text-sm leading-relaxed text-zinc-400">
-              Try searching a title in English or switching the Movies / TV Series filter.
+              Try searching a title in English or switching the filter pill above.
             </p>
           </div>
         ) : (
