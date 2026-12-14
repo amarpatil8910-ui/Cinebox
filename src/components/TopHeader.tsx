@@ -15,7 +15,7 @@ export function TopHeader({
   const { isLiveSupabase, supabaseUserEmail, setAuthModalOpen } = useCinesay();
 
   return (
-    <header className="mb-3 flex items-center justify-between gap-2 pt-1 md:hidden">
+    <header className="mb-2 flex items-center justify-between gap-2 py-2 md:hidden">
       <Link href="/" className="flex items-center gap-2 group">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

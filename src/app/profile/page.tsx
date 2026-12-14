@@ -4,9 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BarChart3,
   Bookmark,
-  Calendar,
   ChevronRight,
   Film,
   Heart,
@@ -42,11 +40,11 @@ import {
   ProfileViewAllModal,
 } from "@/components/ProfileViewAllModal";
 import { FollowListModal } from "@/components/FollowListModal";
-import { TMDB_GENRE_MAP, getTrendingAll, searchAllMedia } from "@/lib/tmdb";
+import { getTrendingAll, searchAllMedia } from "@/lib/tmdb";
 import { MovieSummary } from "@/types/cinesay";
 import { cn, formatRelativeTime, getMediaHref, getReleaseYear } from "@/lib/utils";
 
-type ProfileTab = "diary" | "reviews" | "watchlist" | "lists" | "stats";
+type ProfileTab = "diary" | "reviews" | "watchlist" | "lists";
 type ViewMode = "grid" | "list";
 
 function ViewModeToggle({
@@ -263,8 +261,7 @@ export default function ProfilePage() {
       tabParam === "diary" ||
       tabParam === "reviews" ||
       tabParam === "watchlist" ||
-      tabParam === "lists" ||
-      tabParam === "stats"
+      tabParam === "lists"
     ) {
       queueMicrotask(() => setActiveTab(tabParam));
     }
@@ -305,33 +302,6 @@ export default function ProfilePage() {
     [watchlist]
   );
 
-  // Stats computation
-  const stats = useMemo(() => {
-    const totalFilms = myReviews.length;
-    const avgRating =
-      totalFilms > 0
-        ? myReviews.reduce((acc, r) => acc + r.rating, 0) / totalFilms
-        : 0;
-
-    const genreCounts: Record<string, number> = {};
-    for (const rev of myReviews) {
-      const ids = rev.movie.genre_ids || [];
-      for (const gid of ids) {
-        const name = TMDB_GENRE_MAP[gid];
-        if (name) {
-          genreCounts[name] = (genreCounts[name] || 0) + 1;
-        }
-      }
-    }
-
-    const sortedGenres = Object.entries(genreCounts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5);
-
-    const maxCount = sortedGenres[0]?.[1] || 1;
-    return { totalFilms, avgRating, sortedGenres, maxCount };
-  }, [myReviews]);
-
   // In-watchlist titles first in the Add to Watchlist modal (stable sort)
   const sortedWatchlistResults = [...watchlistResults].sort((a, b) => {
     const aIn = watchlist.some(
@@ -348,11 +318,11 @@ export default function ProfilePage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <TopHeader subtitle="Film Diary & Stats" />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
+      <TopHeader subtitle="Film Diary" />
 
       {/* User Header Card */}
-      <section className="cinesay-card relative mb-6 rounded-xl p-3.5 sm:p-5">
+      <section className="cinesay-card relative mb-4 rounded-xl p-3.5 md:mb-6 md:p-6">
         <Link
           href="/settings"
           aria-label="Open Settings"
@@ -376,7 +346,7 @@ export default function ProfilePage() {
                   src={currentUser.avatarUrl}
                   name={currentUser.displayName}
                   size="xl"
-                  className="h-16 w-16 ring-2 ring-[#F5C518]/60 transition-all group-hover:ring-[#F5C518] sm:h-20 sm:w-20"
+                  className="h-14 w-14 ring-2 ring-[#F5C518]/60 transition-all group-hover:ring-[#F5C518] md:h-20 md:w-20"
                 />
               </button>
               <button
@@ -387,7 +357,7 @@ export default function ProfilePage() {
                 }}
                 aria-label="Edit Profile"
                 title="Edit Profile"
-                className="absolute -right-0.5 -bottom-0.5 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-[#181A20] bg-[#F5C518] text-black shadow-md transition-transform hover:scale-105"
+                className="absolute -right-0.5 -bottom-0.5 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-2 border-[#181A20] bg-[#F5C518] text-black shadow-md transition-transform hover:scale-105 md:h-7 md:w-7"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -405,12 +375,12 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 border-t border-white/[0.07] pt-2.5 sm:border-t-0 sm:pt-0">
+          <div className="mt-2 flex items-center gap-4 border-t border-white/[0.07] pt-2 sm:mt-0 sm:border-t-0 sm:pt-0">
             <div className="text-center">
-              <div className="text-lg font-bold text-zinc-100">
+              <div className="text-base font-bold text-zinc-100 md:text-lg">
                 {myReviews.length}
               </div>
-              <div className="text-xs text-zinc-400">Films</div>
+              <div className="text-[11px] text-zinc-400 md:text-xs">Films</div>
             </div>
             <div className="h-6 w-px bg-white/10" />
             <button
@@ -418,10 +388,10 @@ export default function ProfilePage() {
               onClick={() => setFollowModalMode("followers")}
               className="text-center transition-opacity hover:opacity-80"
             >
-              <div className="text-lg font-bold text-zinc-100">
+              <div className="text-base font-bold text-zinc-100 md:text-lg">
                 {currentUser.followersCount}
               </div>
-              <div className="text-xs text-zinc-400">Followers</div>
+              <div className="text-[11px] text-zinc-400 md:text-xs">Followers</div>
             </button>
             <div className="h-6 w-px bg-white/10" />
             <button
@@ -429,17 +399,17 @@ export default function ProfilePage() {
               onClick={() => setFollowModalMode("following")}
               className="text-center transition-opacity hover:opacity-80"
             >
-              <div className="text-lg font-bold text-zinc-100">
+              <div className="text-base font-bold text-zinc-100 md:text-lg">
                 {currentUser.followingCount}
               </div>
-              <div className="text-xs text-zinc-400">Following</div>
+              <div className="text-[11px] text-zinc-400 md:text-xs">Following</div>
             </button>
           </div>
         </div>
       </section>
 
-      {/* 5 Profile Sub-Tabs */}
-      <div className="no-scrollbar mt-5 mb-6 flex items-center gap-2.5 overflow-x-auto pb-1">
+      {/* 3 Profile Sub-Tabs: single non-scrolling row on mobile */}
+      <div className="no-scrollbar mt-3 mb-3 grid w-full grid-cols-3 gap-1.5 md:mt-5 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1">
         {(
           [
             {
@@ -449,8 +419,6 @@ export default function ProfilePage() {
             },
             { key: "reviews", label: "Reviews", icon: MessageSquareQuote },
             { key: "lists", label: "Lists", icon: Layers },
-            { key: "diary", label: "Diary", icon: Calendar },
-            { key: "stats", label: "Stats", icon: BarChart3 },
           ] as const
         ).map(({ key, label, icon: Icon }) => (
           <button
@@ -458,14 +426,25 @@ export default function ProfilePage() {
             type="button"
             onClick={() => setActiveTab(key)}
             className={cn(
-              "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-all shrink-0",
+              "inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center text-[11px] font-semibold whitespace-nowrap transition-all md:gap-2 md:px-4 md:text-sm md:font-medium md:shrink-0",
               activeTab === key
                 ? "border border-transparent bg-[#F5C518] text-[#0F1014]"
                 : "border border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"
             )}
           >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span>{label}</span>
+            <Icon className="hidden h-4 w-4 shrink-0 md:block" />
+            <span className="truncate">
+              {key === "watchlist" ? (
+                <>
+                  <span className="md:hidden">Watchlist &amp; Favs</span>
+                  <span className="hidden md:inline">
+                    Watchlists &amp; Favourites
+                  </span>
+                </>
+              ) : (
+                label
+              )}
+            </span>
           </button>
         ))}
       </div>
@@ -985,8 +964,8 @@ export default function ProfilePage() {
       {activeTab === "watchlist" && (
         <section className="space-y-0 md:space-y-8">
           {/* 1. Favorites Showcase */}
-          <div className="border-t border-white/10 py-4 md:py-6">
-            <div className="mb-3 flex items-center justify-between gap-2 px-1">
+          <div className="border-t border-white/10 py-2.5 md:py-6">
+            <div className="mb-2 flex items-center justify-between gap-2 px-1 md:mb-3">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
                 Favorites ({favorites.length})
               </h2>
@@ -1084,8 +1063,8 @@ export default function ProfilePage() {
           </div>
 
           {/* 2. Personal Watchlist */}
-          <div className="border-t border-white/10 py-4 md:py-6">
-            <div className="mb-3 flex items-center justify-between gap-2 px-1">
+          <div className="border-t border-white/10 py-2.5 md:py-6">
+            <div className="mb-2 flex items-center justify-between gap-2 px-1 md:mb-3">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
                 Personal Watchlist ({watchlist.length})
               </h2>
@@ -1369,69 +1348,6 @@ export default function ProfilePage() {
               ))}
             </div>
           )}
-        </section>
-      )}
-
-      {/* TAB 5: STATS */}
-      {activeTab === "stats" && (
-        <section className="space-y-4">
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:gap-4">
-            <div className="rounded-xl border border-white/[0.07] bg-[#181A20] p-4 md:p-5">
-              <p className="text-xs text-zinc-300 md:text-sm">Total Films Watched</p>
-              <p className="mt-1.5 text-2xl font-extrabold text-white md:text-3xl">
-                {stats.totalFilms}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/[0.07] bg-[#181A20] p-4 md:p-5">
-              <p className="text-xs text-zinc-300 md:text-sm">Average Rating</p>
-              <div className="mt-1.5 flex items-center gap-1.5">
-                <span className="text-2xl font-extrabold text-[#F5C518] md:text-3xl">
-                  {stats.avgRating.toFixed(2)}
-                </span>
-                <Star className="h-5 w-5 fill-[#F5C518] text-[#F5C518]" />
-              </div>
-            </div>
-            <div className="rounded-xl border border-white/[0.07] bg-[#181A20] col-span-2 p-4 sm:col-span-1 md:p-5">
-              <p className="text-xs text-zinc-300 md:text-sm">Saved Watchlist</p>
-              <p className="mt-1.5 text-2xl font-extrabold text-[#7C5CFF] md:text-3xl">
-                {watchlist.length}
-              </p>
-            </div>
-          </div>
-
-          {/* Favorite Genres Bar Chart */}
-          <div className="rounded-xl border border-white/[0.07] bg-[#181A20] p-4 md:p-5">
-            <h2 className="mb-4 text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-              Favorite Genres Breakdown
-            </h2>
-            {stats.sortedGenres.length === 0 ? (
-              <p className="text-base text-zinc-300">
-                Log more films to generate your genre chart.
-              </p>
-            ) : (
-              <div className="space-y-3.5">
-                {stats.sortedGenres.map(([genre, count]) => {
-                  const pct = Math.round((count / stats.maxCount) * 100);
-                  return (
-                    <div key={genre} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-semibold text-white">{genre}</span>
-                        <span className="text-zinc-300">
-                          {count} film{count > 1 ? "s" : ""}
-                        </span>
-                      </div>
-                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#0F1014]">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#7C5CFF] to-[#F5C518]"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         </section>
       )}
 
