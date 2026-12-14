@@ -7,6 +7,7 @@ import {
   Eye,
   Heart,
   MessageCircle,
+  MoreVertical,
   Pencil,
   RotateCcw,
   Send,
@@ -92,7 +93,7 @@ export function ReviewCard({
             releaseDate={review.movie.release_date}
             size="w342"
             compact
-            className="aspect-[2/3] h-auto w-16 rounded-xl transition-transform duration-200 group-hover:scale-[1.03] sm:w-20"
+            className="aspect-[2/3] h-auto w-14 rounded-md transition-transform duration-200 group-hover:scale-[1.03] md:w-20 md:rounded-xl"
           />
         </Link>
 
@@ -118,14 +119,14 @@ export function ReviewCard({
                 {formatRelativeTime(review.createdAt)}
               </p>
               {isFollowedFriend && (
-                <span className="hidden shrink-0 rounded-full border border-[#7C5CFF]/35 bg-[#7C5CFF]/15 px-2 py-0.5 text-[11px] font-semibold text-[#C4B5FD] sm:inline-block">
+                <span className="hidden shrink-0 rounded-full border border-[#7C5CFF]/35 bg-[#7C5CFF]/15 px-2 py-0.5 text-[11px] font-semibold text-[#C4B5FD] md:inline-block">
                   Friend
                 </span>
               )}
               {review.isRewatch && (
                 <span
                   title="Rewatch"
-                  className="hidden shrink-0 items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 text-[11px] font-medium text-zinc-300 sm:inline-flex"
+                  className="hidden shrink-0 items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 text-[11px] font-medium text-zinc-300 md:inline-flex"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Rewatch
@@ -133,7 +134,19 @@ export function ReviewCard({
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-3 text-xs text-zinc-400">
+            {onEdit && review.userId === currentUser.id && (
+              <button
+                type="button"
+                onClick={() => onEdit(review)}
+                aria-label={`Edit review of ${review.movie.title}`}
+                title="Edit review"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/5 hover:text-white md:hidden"
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+            )}
+
+            <div className="hidden shrink-0 items-center gap-3 text-xs text-zinc-400 md:flex">
               <button
                 type="button"
                 onClick={() => toggleLikeReview(review.id)}
@@ -177,7 +190,7 @@ export function ReviewCard({
                   type="button"
                   onClick={() => onEdit(review)}
                   aria-label={`Edit review of ${review.movie.title}`}
-                  className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-zinc-300 hover:text-white flex items-center gap-1.5"
+                  className="hidden px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-zinc-300 hover:text-white md:flex items-center gap-1.5"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
@@ -245,6 +258,46 @@ export function ReviewCard({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Mobile bottom-right actions: Like / Comment / Share only */}
+      <div className="mt-3 flex items-center justify-end gap-4 border-t border-white/5 pt-2 md:hidden">
+        <button
+          type="button"
+          onClick={() => toggleLikeReview(review.id)}
+          aria-label="Like review"
+          className={cn(
+            "inline-flex items-center gap-1 text-xs font-medium transition-colors",
+            review.isLiked
+              ? "text-rose-400"
+              : "text-zinc-400 hover:text-zinc-100"
+          )}
+        >
+          <Heart
+            className={cn("h-4 w-4", review.isLiked && "fill-rose-400")}
+          />
+          <span>{review.likesCount}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setCommentsOpen((p) => !p)}
+          aria-label="Toggle comments"
+          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-100"
+        >
+          <MessageCircle className="h-4 w-4" />
+          <span>{review.comments.length}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => openShareModal(review.movie, review)}
+          title="Share to Chat"
+          aria-label="Share to Chat"
+          className="inline-flex items-center text-zinc-400 transition-colors hover:text-[#C4B5FD]"
+        >
+          <Share2 className="h-4 w-4" />
+        </button>
       </div>
 
       {/* Expandable Comment Drawer */}

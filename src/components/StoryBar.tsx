@@ -25,15 +25,15 @@ export function StoryBar() {
         <button
           type="button"
           onClick={() => openStoryModal(null)}
-          className="group flex w-14 shrink-0 flex-col items-center gap-1"
+          className="group flex w-[72px] shrink-0 flex-col items-center gap-1 md:w-14"
         >
-          <div className="relative flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-[#7C5CFF]/60 bg-[#181A20] p-0.5 transition-transform group-hover:scale-105">
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-[#7C5CFF]/60 bg-[#181A20] p-[2px] transition-transform group-hover:scale-105 md:h-11 md:w-11 md:p-0.5">
             <UserAvatar
               src={currentUser.avatarUrl}
               name={currentUser.displayName}
               className="h-full w-full opacity-80 ring-0"
             />
-            <span className="absolute -right-0.5 -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#7C5CFF] text-white ring-2 ring-[#0F1014]">
+            <span className="absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#7C5CFF] text-white ring-2 ring-[#0F1014] md:h-4 md:w-4">
               <Plus className="h-3 w-3" strokeWidth={2.75} />
             </span>
           </div>
@@ -48,11 +48,11 @@ export function StoryBar() {
             key={story.id}
             type="button"
             onClick={() => openStoryViewer(story.id)}
-            className="group flex w-14 shrink-0 flex-col items-center gap-1"
+            className="group flex w-[72px] shrink-0 flex-col items-center gap-1 md:w-14"
           >
             <div
               className={cn(
-                "relative h-11 w-11 rounded-full p-[2px] transition-transform group-hover:scale-105",
+                "relative h-16 w-16 rounded-full p-[2px] transition-transform group-hover:scale-105 md:h-11 md:w-11",
                 story.viewed
                   ? "bg-white/15"
                   : "bg-gradient-to-tr from-[#7C5CFF] via-[#9D85FF] to-[#F5C518] shadow-[0_0_12px_rgba(124,92,255,0.4)]"
@@ -73,7 +73,7 @@ export function StoryBar() {
                   className="h-full w-full ring-0"
                 />
               </div>
-              <span className="absolute -right-0.5 -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#181A20] text-[10px] ring-2 ring-[#0F1014]">
+              <span className="absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#181A20] text-[10px] ring-2 ring-[#0F1014] md:h-4 md:w-4">
                 {story.emoji}
               </span>
             </div>

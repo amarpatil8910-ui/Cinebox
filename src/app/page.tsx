@@ -239,7 +239,7 @@ export default function HomePage() {
 
         {/* Mobile/Tablet Trending Spotlight Strip when on Trending tab */}
         {feedTab === "trending" && (
-          <section className="mb-6 lg:hidden">
+          <section className="mb-6 hidden md:block lg:hidden">
             <div className="mb-3 flex items-center justify-between px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
                 Trending This Week
