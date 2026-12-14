@@ -332,8 +332,8 @@ export default function ProfilePage() {
           <Settings className="h-4 w-4" />
         </Link>
 
-        <div className="flex flex-col gap-3 pr-10 sm:flex-row sm:items-center sm:justify-between sm:pr-12">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 pr-10 md:justify-between md:pr-12">
+          <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none">
             <div className="relative inline-block shrink-0">
               <button
                 type="button"
@@ -362,20 +362,51 @@ export default function ProfilePage() {
                 <Pencil className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-zinc-100 md:text-2xl">
-                {currentUser.displayName}
-              </h1>
-              <p className="text-xs font-medium text-[#7C5CFF] md:text-sm">
-                @{currentUser.username}
-              </p>
-              <p className="mt-1 line-clamp-2 max-w-xl text-sm leading-snug text-zinc-200">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <h1 className="truncate text-base font-bold text-white md:text-2xl md:text-zinc-100">
+                  {currentUser.displayName}
+                </h1>
+                <p className="text-xs text-zinc-400 md:text-sm md:font-medium md:text-[#7C5CFF]">
+                  @{currentUser.username}
+                </p>
+              </div>
+              <p className="mt-1 hidden max-w-xl text-sm leading-snug text-zinc-200 line-clamp-2 md:block">
                 {currentUser.bio}
               </p>
+              {/* Mobile inline stats row (single-row card) */}
+              <div className="mt-1.5 flex items-center gap-4 md:hidden">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-sm font-bold text-white">
+                    {myReviews.length}
+                  </span>
+                  <span className="text-xs text-zinc-400">Films</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFollowModalMode("followers")}
+                  className="flex items-baseline gap-1 transition-opacity hover:opacity-80"
+                >
+                  <span className="text-sm font-bold text-white">
+                    {currentUser.followersCount}
+                  </span>
+                  <span className="text-xs text-zinc-400">Followers</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFollowModalMode("following")}
+                  className="flex items-baseline gap-1 transition-opacity hover:opacity-80"
+                >
+                  <span className="text-sm font-bold text-white">
+                    {currentUser.followingCount}
+                  </span>
+                  <span className="text-xs text-zinc-400">Following</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="mt-2 flex items-center gap-4 border-t border-white/[0.07] pt-2 sm:mt-0 sm:border-t-0 sm:pt-0">
+          <div className="hidden items-center gap-4 md:flex">
             <div className="text-center">
               <div className="text-base font-bold text-zinc-100 md:text-lg">
                 {myReviews.length}
@@ -409,7 +440,7 @@ export default function ProfilePage() {
       </section>
 
       {/* 3 Profile Sub-Tabs: single non-scrolling row on mobile */}
-      <div className="no-scrollbar mt-3 mb-3 grid w-full grid-cols-3 gap-1.5 md:mt-5 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1">
+      <div className="no-scrollbar mt-4 mb-5 grid w-full grid-cols-3 gap-1.5 md:mt-6 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1">
         {(
           [
             {
@@ -964,7 +995,7 @@ export default function ProfilePage() {
       {activeTab === "watchlist" && (
         <section className="-mx-1 space-y-0 md:mx-0 md:space-y-8">
           {/* 1. Favorites Showcase */}
-          <div className="border-t border-white/10 pt-2.5 pb-5 md:py-6">
+          <div className="border-t border-white/10 pt-4 pb-5 md:pt-5 md:pb-6">
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
                 Favorites ({favorites.length})
