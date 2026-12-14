@@ -208,9 +208,9 @@ export interface ToastMessage {
 
 export interface ActivityNotification {
   id: string;
-  type: "like" | "comment";
+  type: "like" | "comment" | "follow_request" | "follow_accepted";
   actor: UserProfile;
-  movie: MovieSummary;
+  movie?: MovieSummary;
   commentText?: string;
   createdAt: string;
   read: boolean;

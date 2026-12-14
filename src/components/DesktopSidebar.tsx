@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   Compass,
   Database,
   Home,
@@ -22,6 +23,8 @@ export function DesktopSidebar() {
     currentUser,
     setQuickActionOpen,
     totalUnreadMessages,
+    unreadNotificationsCount,
+    openNotificationsDrawer,
     isLiveSupabase,
     supabaseUserEmail,
     setAuthModalOpen,
@@ -106,6 +109,23 @@ export function DesktopSidebar() {
             );
           })}
         </nav>
+
+        {/* Notifications & Follow Requests */}
+        <button
+          type="button"
+          onClick={openNotificationsDrawer}
+          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/[0.04] hover:text-zinc-100"
+        >
+          <span className="flex items-center gap-2.5">
+            <Bell className="h-4 w-4" strokeWidth={2} />
+            Notifications
+          </span>
+          {unreadNotificationsCount > 0 && (
+            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#F5C518] px-1.5 text-xs font-extrabold text-[#0F1014] shadow-[0_0_10px_rgba(245,197,24,0.45)]">
+              {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Bottom Utility Links & Current User */}

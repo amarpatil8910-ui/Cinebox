@@ -1,12 +1,13 @@
 "use client";
 
-import React, { Suspense, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
   ArrowLeft,
+  Bell,
   Bookmark,
   Check,
   Eye,
@@ -56,6 +57,13 @@ function SocialPageContent() {
     currentUser,
     settings,
     friends,
+    followers,
+    incomingRequests,
+    unreadNotificationsCount,
+    openNotificationsDrawer,
+    acceptIncomingRequest,
+    declineIncomingRequest,
+    searchUsers,
     conversations,
     sendMessage,
     markConversationRead,
@@ -80,6 +88,8 @@ function SocialPageContent() {
   const activeFriendId =
     selectedFriendId ?? (clearedDeepLink ? null : initialDeepLinkedFriendId);
   const [searchQuery, setSearchQuery] = useState("");
+  const [peopleQuery, setPeopleQuery] = useState("");
+  const [peopleResults, setPeopleResults] = useState<UserProfile[] | null>(null);
   const [messageText, setMessageText] = useState("");
   const [spoilerMask, setSpoilerMask] = useState(false);
   const [moviePickerOpen, setMoviePickerOpen] = useState(false);
@@ -158,31 +168,174 @@ function SocialPageContent() {
     );
   }, [conversations, searchQuery]);
 
+  // Live people search (debounced 300ms) against public.profiles
+  useEffect(() => {
+    const q = peopleQuery.trim();
+    if (!q) {
+      queueMicrotask(() => setPeopleResults(null));
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const results = await searchUsers(q);
+      if (!cancelled) setPeopleResults(results);
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [peopleQuery, searchUsers]);
+
+  // Suggested users shown when the people search is empty
+  const suggestedPeople = useMemo(() => {
+    const byId = new Map<string, UserProfile>();
+    for (const f of friends) {
+      if (f.id !== currentUser.id) byId.set(f.id, f);
+    }
+    for (const f of followers) {
+      if (f.id !== currentUser.id && !byId.has(f.id)) byId.set(f.id, f);
+    }
+    return Array.from(byId.values()).slice(0, 6);
+  }, [friends, followers, currentUser.id]);
+
+  const peopleToShow = peopleResults ?? suggestedPeople;
+
   // Helper to render the Conversations list pane
   const renderConversationListPane = (selectedId: string | null) => (
     <div className="flex h-full flex-col">
-      {/* Search Conversations */}
-      <div className="relative mb-2.5 shrink-0">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search conversations..."
-          className="w-full rounded-xl border border-white/[0.07] bg-[#181A20] py-2 pr-9 pl-10 text-sm text-zinc-100 placeholder-zinc-400 focus:border-[#7C5CFF] focus:outline-none"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery("")}
-            className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+      {/* Search Conversations + Notifications bell */}
+      <div className="mb-2.5 flex shrink-0 items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search conversations..."
+            className="w-full rounded-xl border border-white/[0.07] bg-[#181A20] py-2 pr-9 pl-10 text-sm text-zinc-100 placeholder-zinc-400 focus:border-[#7C5CFF] focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={openNotificationsDrawer}
+          aria-label="Open notifications and follow requests"
+          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-[#181A20] text-zinc-300 transition-colors hover:border-[#F5C518]/60 hover:text-[#F5C518]"
+        >
+          <Bell className="h-5 w-5" />
+          {unreadNotificationsCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#F5C518] px-1 text-[11px] font-extrabold text-[#0F1014] shadow-[0_0_10px_rgba(245,197,24,0.45)] ring-2 ring-[#0F1014]">
+              {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+            </span>
+          )}
+        </button>
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto pr-0.5">
+        {/* Find Friends: live profiles search with relationship actions */}
+        <section>
+          <h2 className="mb-2 px-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+            Find Friends
+          </h2>
+          <div className="relative mb-2.5">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <input
+              type="text"
+              value={peopleQuery}
+              onChange={(e) => setPeopleQuery(e.target.value)}
+              placeholder="Search people by name or @username..."
+              aria-label="Search people"
+              className="w-full rounded-xl border border-white/[0.07] bg-[#181A20] py-2 pr-9 pl-10 text-sm text-zinc-100 placeholder-zinc-400 focus:border-[#7C5CFF] focus:outline-none"
+            />
+            {peopleQuery && (
+              <button
+                type="button"
+                onClick={() => setPeopleQuery("")}
+                aria-label="Clear people search"
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <div className="space-y-2">
+            {peopleToShow.length === 0 ? (
+              <div className="cinesay-card p-3.5 text-center text-sm text-zinc-400">
+                {peopleQuery.trim()
+                  ? `No people matched "${peopleQuery.trim()}".`
+                  : "No suggested people yet."}
+              </div>
+            ) : (
+              peopleToShow.map((person) => {
+                const incomingReq = incomingRequests.find(
+                  (r) => r.user.id === person.id
+                );
+                return (
+                  <div
+                    key={person.id}
+                    className="cinesay-card flex items-center justify-between gap-3 rounded-xl px-3 py-2.5"
+                  >
+                    <Link
+                      href={getUserHref(person.username, currentUser.username)}
+                      className="group flex min-w-0 flex-1 items-center gap-2.5"
+                    >
+                      <UserAvatar
+                        src={person.avatarUrl}
+                        name={person.displayName}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-zinc-100 group-hover:text-[#F5C518]">
+                          {person.displayName}
+                        </span>
+                        <span className="block truncate text-xs text-zinc-400">
+                          @{person.username}
+                        </span>
+                      </div>
+                    </Link>
+                    {incomingReq ? (
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void acceptIncomingRequest(incomingReq.id)
+                          }
+                          className="rounded-full bg-[#F5C518] px-3 py-1.5 text-xs font-bold text-[#0F1014] shadow-sm transition-colors hover:bg-[#ffd234]"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void declineIncomingRequest(incomingReq.id)
+                          }
+                          className="rounded-full border border-white/10 bg-[#181A20] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-rose-400/40 hover:text-rose-300"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    ) : (
+                      <FollowActionButton
+                        status={getFollowStatus(person.id)}
+                        size="sm"
+                        onClick={() => void toggleFollowFriend(person.id)}
+                      />
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+
         {/* Active Chats */}
         <section>
           <h2 className="mb-2 px-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">

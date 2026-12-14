@@ -214,7 +214,9 @@ export function NotificationsDrawer() {
                         item.actor.username,
                         currentUser.username
                       );
-                      const movieHref = getMediaHref(item.movie);
+                      const movieHref = item.movie
+                        ? getMediaHref(item.movie)
+                        : "#";
                       return (
                         <div
                           key={item.id}
@@ -239,15 +241,22 @@ export function NotificationsDrawer() {
                               <span
                                 className={cn(
                                   "absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-[#181A20]",
-                                  item.type === "like"
-                                    ? "bg-rose-500 text-white"
-                                    : "bg-[#7C5CFF] text-white"
+                                  item.type === "like" &&
+                                    "bg-rose-500 text-white",
+                                  item.type === "comment" &&
+                                    "bg-[#7C5CFF] text-white",
+                                  item.type === "follow_request" &&
+                                    "bg-[#F5C518] text-[#0F1014]",
+                                  item.type === "follow_accepted" &&
+                                    "bg-emerald-500 text-white"
                                 )}
                               >
                                 {item.type === "like" ? (
                                   <Heart className="h-2.5 w-2.5 fill-white" />
-                                ) : (
+                                ) : item.type === "comment" ? (
                                   <MessageSquare className="h-2.5 w-2.5" />
+                                ) : (
+                                  <UserCheck className="h-2.5 w-2.5" />
                                 )}
                               </span>
                             </Link>
@@ -261,16 +270,34 @@ export function NotificationsDrawer() {
                                 >
                                   {item.actor.displayName}
                                 </Link>{" "}
-                                {item.type === "like"
-                                  ? "liked your review of"
-                                  : "commented on your review of"}{" "}
-                                <Link
-                                  href={movieHref}
-                                  onClick={closeNotificationsDrawer}
-                                  className="font-bold text-white hover:text-[#F5C518]"
-                                >
-                                  {item.movie.title}
-                                </Link>
+                                {item.type === "follow_request" &&
+                                  "sent you a follow request."}
+                                {item.type === "follow_accepted" &&
+                                  "accepted your follow request."}
+                                {item.type === "like" && item.movie && (
+                                  <>
+                                    liked your review of{" "}
+                                    <Link
+                                      href={movieHref}
+                                      onClick={closeNotificationsDrawer}
+                                      className="font-bold text-white hover:text-[#F5C518]"
+                                    >
+                                      {item.movie.title}
+                                    </Link>
+                                  </>
+                                )}
+                                {item.type === "comment" && item.movie && (
+                                  <>
+                                    commented on your review of{" "}
+                                    <Link
+                                      href={movieHref}
+                                      onClick={closeNotificationsDrawer}
+                                      className="font-bold text-white hover:text-[#F5C518]"
+                                    >
+                                      {item.movie.title}
+                                    </Link>
+                                  </>
+                                )}
                               </p>
                               {item.commentText && (
                                 <p className="mt-0.5 line-clamp-1 text-xs text-zinc-300 italic">
@@ -283,21 +310,23 @@ export function NotificationsDrawer() {
                             </div>
                           </div>
 
-                          <Link
-                            href={movieHref}
-                            onClick={closeNotificationsDrawer}
-                            className="shrink-0"
-                          >
-                            <MoviePoster
-                              movieId={item.movie.id}
-                              title={item.movie.title}
-                              posterPath={item.movie.poster_path}
-                              releaseDate={item.movie.release_date}
-                              size="w185"
-                              compact
-                              className="h-14 w-10"
-                            />
-                          </Link>
+                          {item.movie && (
+                            <Link
+                              href={movieHref}
+                              onClick={closeNotificationsDrawer}
+                              className="shrink-0"
+                            >
+                              <MoviePoster
+                                movieId={item.movie.id}
+                                title={item.movie.title}
+                                posterPath={item.movie.poster_path}
+                                releaseDate={item.movie.release_date}
+                                size="w185"
+                                compact
+                                className="h-14 w-10"
+                              />
+                            </Link>
+                          )}
                         </div>
                       );
                     })}
@@ -343,6 +372,9 @@ export function NotificationsDrawer() {
                   <div className="space-y-2.5">
                     {filteredPeople.map((person) => {
                       const status = getFollowStatus(person.id);
+                      const incomingReq = incomingRequests.find(
+                        (r) => r.user.id === person.id
+                      );
                       return (
                         <div
                           key={person.id}
@@ -377,11 +409,34 @@ export function NotificationsDrawer() {
                           </Link>
 
                           <div className="flex shrink-0 items-center gap-1.5">
-                            <FollowActionButton
-                              status={status}
-                              size="sm"
-                              onClick={() => toggleFollowFriend(person.id)}
-                            />
+                            {incomingReq ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void acceptIncomingRequest(incomingReq.id)
+                                  }
+                                  className="rounded-full bg-[#F5C518] px-3 py-1.5 text-xs font-bold text-[#0F1014] shadow-sm transition-colors hover:bg-[#ffd234]"
+                                >
+                                  Accept
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void declineIncomingRequest(incomingReq.id)
+                                  }
+                                  className="rounded-full border border-white/10 bg-[#181A20] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-rose-400/40 hover:text-rose-300"
+                                >
+                                  Decline
+                                </button>
+                              </>
+                            ) : (
+                              <FollowActionButton
+                                status={status}
+                                size="sm"
+                                onClick={() => toggleFollowFriend(person.id)}
+                              />
+                            )}
                           </div>
                         </div>
                       );

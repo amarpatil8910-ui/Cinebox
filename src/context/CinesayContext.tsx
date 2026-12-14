@@ -227,6 +227,15 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
         ? prev.map((item) => ({ ...item, read: true }))
         : prev
     );
+    // Persist read state so badges stay cleared across devices/reloads.
+    const supabase = getSupabaseBrowserClient();
+    if (supabase && isSupabaseConfigured() && currentUserRef.current.id) {
+      void supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("user_id", currentUserRef.current.id)
+        .eq("is_read", false);
+    }
   }, []);
 
   const showToast = useCallback(
@@ -280,9 +289,11 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           .eq("id", session.user.id)
           .maybeSingle();
 
-        // First login (Google/email): create a real profile from auth metadata
+        // Profile auto-sync safety net: on login/signup (email or OAuth),
+        // create the profiles row if missing, or fill any incomplete
+        // fields (username/full_name/avatar) so the account is searchable.
         let resolvedProfile = profileRow;
-        if (!resolvedProfile && active) {
+        if (active) {
           const meta = session.user.user_metadata ?? {};
           const emailHandle = (session.user.email?.split("@")[0] || "user")
             .replace(/[^a-zA-Z0-9_]/g, "_")
@@ -293,31 +304,61 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             meta.full_name || meta.name || meta.display_name || emailHandle;
           const initialAvatar =
             typeof meta.avatar_url === "string" ? meta.avatar_url : "";
-          const { data: createdProfile } = await supabase
-            .from("profiles")
-            .insert({
+          const hasName = Boolean(
+            resolvedProfile?.display_name?.trim() ||
+              resolvedProfile?.full_name?.trim()
+          );
+          const needsFill =
+            !resolvedProfile ||
+            !resolvedProfile.username?.trim() ||
+            !hasName ||
+            !resolvedProfile.avatar_url;
+
+          if (needsFill) {
+            const fillPayload: Record<string, unknown> = {
               id: session.user.id,
-              username: initialUsername,
-              display_name: initialDisplayName,
-              avatar_url: initialAvatar,
-            })
-            .select("*")
-            .maybeSingle();
-          resolvedProfile = createdProfile ?? null;
-          if (!resolvedProfile && active) {
-            // Profile row could not be created (e.g. username taken):
-            // force the "Set up your profile" screen after login.
-            setNeedsProfileSetup(true);
-            setCurrentUser({
-              id: session.user.id,
-              username: initialUsername,
-              displayName: initialDisplayName,
-              avatarUrl: initialAvatar,
-              bio: "",
-              followersCount: 0,
-              followingCount: 0,
-              favoriteGenres: [],
-            });
+            };
+            if (!resolvedProfile?.username?.trim())
+              fillPayload.username = initialUsername;
+            if (!hasName) {
+              fillPayload.display_name = initialDisplayName;
+              fillPayload.full_name = initialDisplayName;
+            }
+            if (!resolvedProfile?.avatar_url && initialAvatar)
+              fillPayload.avatar_url = initialAvatar;
+
+            let { data: upserted } = await supabase
+              .from("profiles")
+              .upsert(fillPayload, { onConflict: "id" })
+              .select("*")
+              .maybeSingle();
+            if (!upserted) {
+              // Retry without full_name (pre-migration databases).
+              delete fillPayload.full_name;
+              const retry = await supabase
+                .from("profiles")
+                .upsert(fillPayload, { onConflict: "id" })
+                .select("*")
+                .maybeSingle();
+              upserted = retry.data;
+            }
+            if (upserted) {
+              resolvedProfile = upserted;
+            } else if (!resolvedProfile && active) {
+              // Profile row could not be created (e.g. username taken):
+              // force the "Set up your profile" screen after login.
+              setNeedsProfileSetup(true);
+              setCurrentUser({
+                id: session.user.id,
+                username: initialUsername,
+                displayName: initialDisplayName,
+                avatarUrl: initialAvatar,
+                bio: "",
+                followersCount: 0,
+                followingCount: 0,
+                favoriteGenres: [],
+              });
+            }
           }
         }
 
@@ -414,7 +455,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             return {
               id: p.id,
               username: p.username,
-              displayName: p.display_name || p.username,
+              displayName: p.display_name || p.full_name || p.username,
               avatarUrl: p.avatar_url || "",
               bio: p.bio || "",
               followersCount: followersCountById.get(p.id) ?? 0,
@@ -471,6 +512,56 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             followingCount:
               followingCountById.get(session.user.id) ?? prev.followingCount,
           }));
+
+          // Live notifications (follow requests/accepts) for this user
+          const { data: notificationRows } = await supabase
+            .from("notifications")
+            .select("*")
+            .eq("user_id", session.user.id)
+            .order("created_at", { ascending: false })
+            .limit(50);
+
+          if (active && notificationRows) {
+            const actorProfiles = new Map(profileById);
+            const missingActorIds = Array.from(
+              new Set(
+                notificationRows
+                  .map((n) => n.actor_id as string | null)
+                  .filter((id): id is string => Boolean(id))
+              )
+            ).filter((id) => !actorProfiles.has(id));
+            if (missingActorIds.length > 0) {
+              const { data: extraActors } = await supabase
+                .from("profiles")
+                .select("*")
+                .in("id", missingActorIds);
+              for (const p of extraActors ?? []) actorProfiles.set(p.id, p);
+            }
+
+            setActivityNotifications(
+              notificationRows.flatMap((n) => {
+                if (
+                  n.type !== "follow_request" &&
+                  n.type !== "follow_accepted"
+                ) {
+                  return [];
+                }
+                const actorRow = n.actor_id
+                  ? actorProfiles.get(n.actor_id)
+                  : undefined;
+                if (!actorRow) return [];
+                return [
+                  {
+                    id: n.id as string,
+                    type: n.type as "follow_request" | "follow_accepted",
+                    actor: toUserProfile(actorRow),
+                    createdAt: n.created_at as string,
+                    read: Boolean(n.is_read),
+                  },
+                ];
+              })
+            );
+          }
         }
 
         // Real watchlist + custom lists for the signed-in user
@@ -874,6 +965,22 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           setReviews((prev) =>
             prev.some((r) => r.id === review.id) ? prev : [review, ...prev]
           );
+        }
+      )
+      // Live follow-graph + notification updates: re-sync social state
+      // whenever follows/notifications change for any visible row.
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "follows" },
+        () => {
+          void syncFromSupabase();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications" },
+        () => {
+          void syncFromSupabase();
         }
       )
       .subscribe();
@@ -1449,12 +1556,25 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
       }
 
       const pattern = `%${q}%`;
-      const { data: rows } = await supabase
+      const { data: initialRows, error: searchError } = await supabase
         .from("profiles")
         .select("*")
         .neq("id", meId)
-        .or(`display_name.ilike.${pattern},username.ilike.${pattern}`)
+        .or(
+          `username.ilike.${pattern},display_name.ilike.${pattern},full_name.ilike.${pattern}`
+        )
         .limit(20);
+      let rows = initialRows;
+      if (searchError) {
+        // Retry without full_name (pre-migration databases).
+        const retry = await supabase
+          .from("profiles")
+          .select("*")
+          .neq("id", meId)
+          .or(`username.ilike.${pattern},display_name.ilike.${pattern}`)
+          .limit(20);
+        rows = retry.data;
+      }
 
       if (!rows || rows.length === 0) return [];
 
@@ -1482,7 +1602,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
         return {
           id: p.id,
           username: p.username,
-          displayName: p.display_name || p.username,
+          displayName: p.display_name || p.full_name || p.username,
           avatarUrl: p.avatar_url || "",
           bio: p.bio || "",
           followersCount: existing?.followersCount ?? 0,
@@ -1592,6 +1712,15 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             .delete()
             .eq("follower_id", actorId)
             .eq("following_id", friendId);
+          if (currentStatus === "requested") {
+            // Withdraw the follow_request notification we sent earlier.
+            await supabase
+              .from("notifications")
+              .delete()
+              .eq("user_id", friendId)
+              .eq("actor_id", actorId)
+              .eq("type", "follow_request");
+          }
         } else {
           const { error: followsError } = await supabase
             .from("follows")
@@ -1607,6 +1736,12 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             rollback(followsError.message);
             return;
           }
+          // Notify the target about the incoming follow request.
+          await supabase.from("notifications").insert({
+            user_id: friendId,
+            actor_id: actorId,
+            type: "follow_request",
+          });
         }
       }
 
@@ -1631,18 +1766,9 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
       if (!targetReq) return;
 
       const existingFriend = friendsRef.current.find((f) => f.id === targetReq.user.id);
-      const wasFollowing =
-        existingFriend?.followStatus === "following" ||
-        Boolean(existingFriend?.isFollowing);
 
       const acceptedProfile: UserProfile = {
         ...(existingFriend ?? targetReq.user),
-        followStatus: "following",
-        isFollowing: true,
-        followersCount: Math.max(
-          (existingFriend ?? targetReq.user).followersCount,
-          (existingFriend ?? targetReq.user).followersCount + 1
-        ),
       };
 
       const supabase = getSupabaseBrowserClient();
@@ -1660,33 +1786,18 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           );
           return;
         }
-        const { error: reciprocalError } = await supabase
-          .from("follows")
-          .upsert(
-            {
-              follower_id: currentUser.id,
-              following_id: targetReq.user.id,
-              status: "accepted",
-            },
-            { onConflict: "follower_id,following_id" }
-          );
-        if (reciprocalError) {
-          showToast(
-            "Couldn't accept request",
-            reciprocalError.message,
-            "default"
-          );
-          return;
-        }
-        // Best-effort mirror into friendships (my outgoing row only,
-        // the other user's row is created by their own client).
-        await supabase.from("friendships").upsert(
-          {
-            follower_id: currentUser.id,
-            following_id: targetReq.user.id,
-          },
-          { onConflict: "follower_id,following_id" }
-        );
+        // Resolve the follow_request notification and notify the requester.
+        await supabase
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("user_id", currentUser.id)
+          .eq("actor_id", targetReq.user.id)
+          .eq("type", "follow_request");
+        await supabase.from("notifications").insert({
+          user_id: targetReq.user.id,
+          actor_id: currentUser.id,
+          type: "follow_accepted",
+        });
       }
 
       setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
@@ -1707,7 +1818,6 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
       setCurrentUser((prev) => ({
         ...prev,
         followersCount: prev.followersCount + 1,
-        followingCount: wasFollowing ? prev.followingCount : prev.followingCount + 1,
       }));
       ensureUnlockedConversation(acceptedProfile);
 
@@ -1739,6 +1849,13 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           showToast("Couldn't decline request", error.message, "default");
           return;
         }
+        // Resolve the follow_request notification.
+        await supabase
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("user_id", currentUser.id)
+          .eq("actor_id", targetReq.user.id)
+          .eq("type", "follow_request");
       }
 
       showToast(`Declined follow request`, targetReq.user.displayName);
@@ -1937,6 +2054,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             id: newUserId,
             username: cleanUsername,
             display_name: cleanDisplayName,
+            full_name: cleanDisplayName,
             avatar_url: "",
           },
           { onConflict: "id" }
@@ -1998,6 +2116,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           {
             id: currentUser.id,
             display_name: updatedUser.displayName,
+            full_name: updatedUser.displayName,
             username: updatedUser.username,
             bio: updatedUser.bio,
             avatar_url: updatedUser.avatarUrl,
@@ -2040,8 +2159,8 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
 
         await supabase.auth.updateUser({
           data: {
-            full_name: cleanDisplayName,
             display_name: cleanDisplayName,
+            full_name: cleanDisplayName,
             username: cleanUsername,
           },
         });
@@ -2051,16 +2170,34 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             id: user.id,
             username: cleanUsername,
             display_name: cleanDisplayName,
+            full_name: cleanDisplayName,
             bio: input.bio.trim().slice(0, 150),
             avatar_url: currentUser.avatarUrl || "",
             updated_at: new Date().toISOString(),
           },
           { onConflict: "id" }
         );
-        if (error) {
-          return error.message.includes("duplicate")
-            ? "That username is already taken. Try another one."
-            : error.message;
+        const profileError = error;
+        if (profileError) {
+          // Retry without full_name (pre-migration databases).
+          const retry = await supabase.from("profiles").upsert(
+            {
+              id: user.id,
+              username: cleanUsername,
+              display_name: cleanDisplayName,
+              bio: input.bio.trim().slice(0, 150),
+              avatar_url: currentUser.avatarUrl || "",
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "id" }
+          );
+          if (!retry.error) {
+            // fall through to success handling below
+          } else if (retry.error.message.includes("duplicate")) {
+            return "That username is already taken. Try another one.";
+          } else {
+            return retry.error.message;
+          }
         }
       }
 
@@ -2296,7 +2433,9 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
   const unreadNotificationsCount = useMemo(
     () =>
       incomingRequests.length +
-      activityNotifications.filter((n) => !n.read).length,
+      activityNotifications.filter(
+        (n) => !n.read && n.type !== "follow_request"
+      ).length,
     [incomingRequests, activityNotifications]
   );
 

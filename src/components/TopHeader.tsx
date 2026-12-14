@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Database } from "lucide-react";
+import { Bell, Database } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
 
 export function TopHeader({
@@ -12,7 +12,13 @@ export function TopHeader({
   subtitle?: string;
   rightAction?: React.ReactNode;
 }) {
-  const { isLiveSupabase, supabaseUserEmail, setAuthModalOpen } = useCinesay();
+  const {
+    isLiveSupabase,
+    supabaseUserEmail,
+    setAuthModalOpen,
+    unreadNotificationsCount,
+    openNotificationsDrawer,
+  } = useCinesay();
 
   return (
     <header className="mb-2 flex items-center justify-between gap-2 py-2 md:hidden">
@@ -58,6 +64,19 @@ export function TopHeader({
                 : "Sign In"
               : "Not Configured"}
           </span>
+        </button>
+        <button
+          type="button"
+          onClick={openNotificationsDrawer}
+          aria-label="Open notifications and follow requests"
+          className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#181A20] text-zinc-300 transition-colors hover:border-[#F5C518]/60 hover:text-[#F5C518]"
+        >
+          <Bell className="h-4 w-4" />
+          {unreadNotificationsCount > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#F5C518] px-1 text-[10px] font-extrabold text-[#0F1014] shadow-[0_0_10px_rgba(245,197,24,0.45)] ring-2 ring-[#0F1014]">
+              {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+            </span>
+          )}
         </button>
         {rightAction}
       </div>

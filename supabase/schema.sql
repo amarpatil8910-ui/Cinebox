@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   username TEXT UNIQUE NOT NULL,
   display_name TEXT NOT NULL,
+  full_name TEXT NOT NULL DEFAULT '',
   avatar_url TEXT,
   bio TEXT DEFAULT '',
   favorite_genres TEXT[] DEFAULT ARRAY[]::TEXT[],
@@ -38,12 +39,14 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS dm_permission TEXT NOT NULL
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS default_spoiler_protection BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS streaming_region TEXT NOT NULL DEFAULT 'IN';
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS notification_prefs JSONB NOT NULL DEFAULT '{"newFollowers":true,"directChats":true,"storyReplies":true,"reviewLikes":false}'::JSONB;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS full_name TEXT NOT NULL DEFAULT '';
+UPDATE public.profiles SET full_name = display_name WHERE full_name = '';
 
 -- Automatically create a profile when a new user signs up via Supabase Auth
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.profiles (id, username, display_name, avatar_url)
+  INSERT INTO public.profiles (id, username, display_name, full_name, avatar_url)
   VALUES (
     NEW.id,
     LOWER(REGEXP_REPLACE(
@@ -56,6 +59,12 @@ BEGIN
     COALESCE(
       NULLIF(NEW.raw_user_meta_data->>'display_name', ''),
       NULLIF(NEW.raw_user_meta_data->>'full_name', ''),
+      NULLIF(NEW.raw_user_meta_data->>'name', ''),
+      SPLIT_PART(NEW.email, '@', 1)
+    ),
+    COALESCE(
+      NULLIF(NEW.raw_user_meta_data->>'full_name', ''),
+      NULLIF(NEW.raw_user_meta_data->>'display_name', ''),
       NULLIF(NEW.raw_user_meta_data->>'name', ''),
       SPLIT_PART(NEW.email, '@', 1)
     ),
@@ -91,8 +100,9 @@ CREATE INDEX IF NOT EXISTS idx_friendships_following ON public.friendships(follo
 -- This table doubles as the friend-request table:
 --   INSERT (follower_id = sender, following_id = receiver, status = 'pending')
 --     => a friend/follow request the receiver sees as incoming.
---   UPDATE status = 'accepted' (both directions) => mutual friends who
---     can message each other; DECLINE deletes the pending row.
+--   UPDATE status = 'accepted' (single row) => the receiver has accepted
+--     the sender as a follower; DECLINE deletes the pending row.
+--   Follower/following counts derive from accepted rows only.
 -- The public.friendships table mirrors accepted outgoing follows.
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.follows (
@@ -108,6 +118,21 @@ CREATE TABLE IF NOT EXISTS public.follows (
 
 CREATE INDEX IF NOT EXISTS idx_follows_follower_status ON public.follows(follower_id, status);
 CREATE INDEX IF NOT EXISTS idx_follows_following_status ON public.follows(following_id, status);
+
+-- ----------------------------------------------------------------------------
+-- 2C. NOTIFICATIONS (Follow Requests & Accepts)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  actor_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('follow_request', 'follow_accepted')),
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON public.notifications(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON public.notifications(user_id, is_read);
 
 -- ----------------------------------------------------------------------------
 -- 3. REVIEWS & FILM LOGS
@@ -255,6 +280,7 @@ ALTER TABLE public.watchlist ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.custom_lists ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
 -- Profiles: public read, owner update
 CREATE POLICY "Profiles are viewable by everyone"
@@ -289,6 +315,24 @@ CREATE POLICY "Participants can update follow request status"
 CREATE POLICY "Participants can delete follow relationships"
   ON public.follows FOR DELETE
   USING (auth.uid() = follower_id OR auth.uid() = following_id);
+
+-- Notifications: private to the recipient; actors create, recipient reads
+DROP POLICY IF EXISTS "Users can read own notifications" ON public.notifications;
+DROP POLICY IF EXISTS "Users can create notifications for others" ON public.notifications;
+DROP POLICY IF EXISTS "Recipients can mark notifications read" ON public.notifications;
+DROP POLICY IF EXISTS "Users can delete own notifications" ON public.notifications;
+CREATE POLICY "Users can read own notifications"
+  ON public.notifications FOR SELECT
+  USING (auth.uid() = user_id);
+CREATE POLICY "Users can create notifications for others"
+  ON public.notifications FOR INSERT
+  WITH CHECK (auth.uid() = actor_id);
+CREATE POLICY "Recipients can mark notifications read"
+  ON public.notifications FOR UPDATE
+  USING (auth.uid() = user_id);
+CREATE POLICY "Users can delete own notifications"
+  ON public.notifications FOR DELETE
+  USING (auth.uid() = user_id OR auth.uid() = actor_id);
 
 -- Reviews: public read, owner CRUD
 CREATE POLICY "Reviews are viewable by everyone"
@@ -419,7 +463,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE
   ON public.profiles, public.friendships, public.follows,
      public.reviews, public.review_likes, public.review_comments,
      public.watchlist, public.custom_lists, public.stories,
-     public.messages, public.blocked_users
+     public.messages, public.blocked_users, public.notifications
   TO authenticated;
 
 GRANT SELECT
@@ -452,5 +496,19 @@ BEGIN
     WHERE pubname = 'supabase_realtime' AND tablename = 'reviews'
   ) THEN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.reviews;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'follows'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.follows;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'notifications'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
   END IF;
 END $$;
