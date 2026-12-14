@@ -139,6 +139,8 @@ export default function ProfilePage() {
   >({});
   const [viewAllSection, setViewAllSection] =
     useState<ProfileModalSection>(null);
+  const [showAllFavorites, setShowAllFavorites] = useState(false);
+  const [showAllWatchlist, setShowAllWatchlist] = useState(false);
   const [followModalMode, setFollowModalMode] = useState<
     "followers" | "following" | null
   >(null);
@@ -836,14 +838,18 @@ export default function ProfilePage() {
                 Favorites ({favorites.length})
               </h2>
               <div className="flex items-center gap-3">
-                {favorites.length > FAVORITES_PREVIEW_LIMIT && (
+                {favorites.length > 4 && (
                   <button
                     type="button"
-                    onClick={() => setViewAllSection({ type: "favorites" })}
+                    onClick={() => setShowAllFavorites((prev) => !prev)}
                     className="inline-flex items-center gap-0.5 text-xs font-semibold text-zinc-400 hover:text-[#F4F4F6] md:text-sm"
                   >
-                    View All ({favorites.length})
-                    <ChevronRight className="h-4 w-4" />
+                    {showAllFavorites
+                      ? "Show Less"
+                      : `View All (${favorites.length})`}
+                    <ChevronRight
+                      className={cn("h-4 w-4", showAllFavorites && "rotate-90")}
+                    />
                   </button>
                 )}
                 <button
@@ -856,8 +862,14 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4">
-              {previewFavorites.map((fav) => {
+            <div
+              className={cn(
+                "grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4",
+                !showAllFavorites &&
+                  "[&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block"
+              )}
+            >
+              {(showAllFavorites ? favorites : previewFavorites).map((fav) => {
                 const isSeries = fav.media_type === "tv";
                 const href = getMediaHref(fav);
 
@@ -909,7 +921,9 @@ export default function ProfilePage() {
 
               {/* Empty dashed slots up to 6 */}
               {Array.from({
-                length: Math.max(0, FAVORITES_PREVIEW_LIMIT - previewFavorites.length),
+                length: showAllFavorites
+                  ? 0
+                  : Math.max(0, FAVORITES_PREVIEW_LIMIT - previewFavorites.length),
               }).map((_, idx) => (
                 <div key={`empty-fav-${idx}`}>
                   <button
@@ -936,14 +950,18 @@ export default function ProfilePage() {
                 Personal Watchlist ({watchlist.length})
               </h2>
               <div className="flex items-center gap-3">
-                {watchlist.length > WATCHLIST_PREVIEW_LIMIT && (
+                {watchlist.length > 4 && (
                   <button
                     type="button"
-                    onClick={() => setViewAllSection({ type: "watchlist" })}
+                    onClick={() => setShowAllWatchlist((prev) => !prev)}
                     className="inline-flex items-center gap-0.5 text-xs font-semibold text-zinc-400 hover:text-[#F4F4F6] md:text-sm"
                   >
-                    View All ({watchlist.length})
-                    <ChevronRight className="h-4 w-4" />
+                    {showAllWatchlist
+                      ? "Show Less"
+                      : `View All (${watchlist.length})`}
+                    <ChevronRight
+                      className={cn("h-4 w-4", showAllWatchlist && "rotate-90")}
+                    />
                   </button>
                 )}
                 <button
@@ -960,8 +978,14 @@ export default function ProfilePage() {
                 Your watchlist is empty.
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4">
-                {previewWatchlist.map((movie) => {
+              <div
+                className={cn(
+                  "grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4",
+                  !showAllWatchlist &&
+                    "[&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block"
+                )}
+              >
+                {(showAllWatchlist ? watchlist : previewWatchlist).map((movie) => {
                   const isSeries = movie.media_type === "tv";
                   const href = getMediaHref(movie);
 
