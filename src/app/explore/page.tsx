@@ -21,10 +21,8 @@ import {
 import { MovieSummary } from "@/types/cinesay";
 import { cn, getMediaHref, getReleaseYear } from "@/lib/utils";
 
-type ActiveFilterKey =
-  | "all"
-  | "movie"
-  | "tv"
+type MediaTypeFilter = "all" | "movies" | "tv";
+type CategoryFilter =
   | "global"
   | "indian"
   | "korean"
@@ -32,43 +30,60 @@ type ActiveFilterKey =
   | "european"
   | "indie";
 
-// One unified pill row: media-type and region pills share a single
-// selection state, so exactly one pill is ever highlighted.
-const FILTERS: Array<{
-  key: ActiveFilterKey;
+// Dual-filter system: format pills (purple) and region/category pills
+// (yellow) keep independent state and combine to filter results.
+const MEDIA_FILTERS: Array<{
+  key: MediaTypeFilter;
   label: string;
-  region: string;
   media: MediaFilter;
 }> = [
-  { key: "all", label: "All", region: "all", media: "all" },
-  { key: "movie", label: "Movies", region: "all", media: "movie" },
-  { key: "tv", label: "TV Series", region: "all", media: "tv" },
-  { key: "global", label: "Global Trending", region: "all", media: "all" },
-  { key: "indian", label: "Indian & Bollywood", region: "indian", media: "all" },
-  { key: "korean", label: "Korean", region: "korean", media: "all" },
-  { key: "japanese", label: "Japanese", region: "japanese", media: "all" },
-  { key: "european", label: "European", region: "european", media: "all" },
-  { key: "indie", label: "Indie Gems", region: "indie", media: "all" },
+  { key: "all", label: "All", media: "all" },
+  { key: "movies", label: "Movies", media: "movie" },
+  { key: "tv", label: "TV Series", media: "tv" },
+];
+
+const CATEGORY_FILTERS: Array<{
+  key: CategoryFilter;
+  label: string;
+  region: string;
+}> = [
+  { key: "global", label: "Global Trending", region: "all" },
+  { key: "indian", label: "Indian & Bollywood", region: "indian" },
+  { key: "korean", label: "Korean", region: "korean" },
+  { key: "japanese", label: "Japanese", region: "japanese" },
+  { key: "european", label: "European", region: "european" },
+  { key: "indie", label: "Indie Gems", region: "indie" },
 ];
 
 export default function ExplorePage() {
   const { isInWatchlist, toggleWatchlist } = useCinesay();
   const [query, setQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState<ActiveFilterKey>("global");
+  const [mediaType, setMediaType] = useState<MediaTypeFilter>("all");
+  const [category, setCategory] = useState<CategoryFilter>("global");
   const [items, setItems] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const active = FILTERS.find((f) => f.key === activeFilter) ?? FILTERS[3];
+  const activeMedia =
+    MEDIA_FILTERS.find((f) => f.key === mediaType) ?? MEDIA_FILTERS[0];
+  const activeCategory =
+    CATEGORY_FILTERS.find((f) => f.key === category) ??
+    CATEGORY_FILTERS[0];
+  const headingLabel =
+    activeMedia.key === "all"
+      ? activeCategory.label
+      : `${activeCategory.label} ${activeMedia.label}`;
 
   useEffect(() => {
     let activeRequest = true;
     const timer = setTimeout(async () => {
       setLoading(true);
-      const entry =
-        FILTERS.find((f) => f.key === activeFilter) ?? FILTERS[3];
+      const mediaFilter: MediaFilter =
+        mediaType === "movies" ? "movie" : mediaType;
+      const region =
+        CATEGORY_FILTERS.find((f) => f.key === category)?.region ?? "all";
       const results = query.trim()
-        ? await searchAllMedia(query, entry.media)
-        : await discoverRegionalMovies(entry.region, entry.media);
+        ? await searchAllMedia(query, mediaFilter)
+        : await discoverRegionalMovies(region, mediaFilter);
       if (activeRequest) {
         setItems(results);
         setLoading(false);
@@ -79,7 +94,7 @@ export default function ExplorePage() {
       activeRequest = false;
       clearTimeout(timer);
     };
-  }, [query, activeFilter]);
+  }, [query, mediaType, category]);
 
   return (
     <div>
@@ -120,19 +135,39 @@ export default function ExplorePage() {
           )}
         </div>
 
-        {/* Unified filter pills: exactly one active (yellow) at a time */}
-        <div className="no-scrollbar mt-4 mb-6 flex items-center gap-2.5 overflow-x-auto pb-1">
-          {FILTERS.map((f) => (
+        {/* Dual filter pills: purple = format (media type), yellow = region/category */}
+        <div className="no-scrollbar mt-4 mb-6 flex items-center gap-2 overflow-x-auto pb-1">
+          {MEDIA_FILTERS.map((f) => (
             <button
               key={f.key}
               type="button"
-              onClick={() => setActiveFilter(f.key)}
-              aria-pressed={activeFilter === f.key}
+              onClick={() => setMediaType(f.key)}
+              aria-pressed={mediaType === f.key}
               className={cn(
                 "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-all shrink-0",
-                activeFilter === f.key
+                mediaType === f.key
+                  ? "border border-transparent bg-violet-500 font-semibold text-white shadow-[0_0_12px_rgba(139,92,246,0.35)]"
+                  : "border border-white/10 bg-[#1c1e26] text-zinc-300 hover:bg-white/10"
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+          <span
+            className="mx-1 h-5 w-px shrink-0 bg-white/15"
+            aria-hidden="true"
+          />
+          {CATEGORY_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setCategory(f.key)}
+              aria-pressed={category === f.key}
+              className={cn(
+                "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-all shrink-0",
+                category === f.key
                   ? "border border-transparent bg-[#F5C518] font-semibold text-[#0F1014] shadow-[0_0_12px_rgba(245,197,24,0.35)]"
-                  : "border border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"
+                  : "border border-white/10 bg-[#1c1e26] text-zinc-300 hover:bg-white/10"
               )}
             >
               {f.label}
@@ -145,7 +180,7 @@ export default function ExplorePage() {
       <section className="mb-8">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            {query.trim() ? `Results for "${query.trim()}"` : active.label}
+            {query.trim() ? `Results for "${query.trim()}"` : headingLabel}
           </h2>
           <span className="text-xs text-zinc-400">{items.length} titles</span>
         </div>
