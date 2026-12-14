@@ -828,9 +828,9 @@ export default function ProfilePage() {
 
       {/* TAB 3: WATCHLISTS & FAVOURITES */}
       {activeTab === "watchlist" && (
-        <section className="space-y-8">
+        <section className="space-y-0 md:space-y-8">
           {/* 1. Favorites Showcase */}
-          <div>
+          <div className="border-t border-white/10 py-4 md:py-6">
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
                 Favorites ({favorites.length})
@@ -856,7 +856,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4">
               {previewFavorites.map((fav) => {
                 const isSeries = fav.media_type === "tv";
                 const href = getMediaHref(fav);
@@ -873,14 +873,14 @@ export default function ProfilePage() {
                         posterPath={fav.poster_path}
                         releaseDate={fav.release_date}
                         size="w500"
-                        className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#181A20] border border-white/[0.07] transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="aspect-[2/3] w-full rounded-md md:rounded-xl overflow-hidden bg-[#181A20] border border-white/10 transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     </Link>
 
                     {/* MOVIE / SERIES Badge */}
                     <span
                       className={cn(
-                        "pointer-events-none absolute top-2.5 left-2.5 rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-md",
+                        "hidden md:block pointer-events-none absolute top-2.5 left-2.5 rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-md",
                         isSeries
                           ? "bg-[#7C5CFF]/90 text-white shadow-sm"
                           : "bg-black/70 text-[#F4F4F6] border border-white/10"
@@ -889,7 +889,7 @@ export default function ProfilePage() {
                       {isSeries ? "SERIES" : "MOVIE"}
                     </span>
 
-                    <Link href={href} className="mt-2 block">
+                    <Link href={href} className="mt-2 hidden md:block">
                       <p className="truncate text-sm font-medium leading-snug text-zinc-100 group-hover:text-[#F5C518]">
                         {fav.title}
                       </p>
@@ -915,12 +915,12 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={openFavoritesModal}
-                    className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/15 bg-[#181A20]/50 p-2 text-center transition-colors hover:border-[#F5C518]/60 hover:bg-[#181A20]"
+                    className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-1.5 rounded-md md:rounded-xl border border-dashed border-white/15 bg-[#181A20]/50 p-2 text-center transition-colors hover:border-[#F5C518]/60 hover:bg-[#181A20]"
                   >
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F5C518]/15 text-[#F5C518]">
                       <Plus className="h-4 w-4" />
                     </span>
-                    <span className="text-xs font-semibold text-zinc-400">
+                    <span className="hidden text-xs font-semibold text-zinc-400 md:inline">
                       + Pick Favorite
                     </span>
                   </button>
@@ -930,7 +930,7 @@ export default function ProfilePage() {
           </div>
 
           {/* 2. Personal Watchlist */}
-          <div>
+          <div className="border-t border-white/10 py-4 md:py-6">
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
                 Personal Watchlist ({watchlist.length})
@@ -960,7 +960,7 @@ export default function ProfilePage() {
                 Your watchlist is empty.
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              <div className="grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4">
                 {previewWatchlist.map((movie) => {
                   const isSeries = movie.media_type === "tv";
                   const href = getMediaHref(movie);
@@ -977,14 +977,14 @@ export default function ProfilePage() {
                           posterPath={movie.poster_path}
                           releaseDate={movie.release_date}
                           size="w500"
-                          className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#181A20] border border-white/[0.07] transition-transform duration-300 group-hover:scale-[1.03]"
+                          className="aspect-[2/3] w-full rounded-md md:rounded-xl overflow-hidden bg-[#181A20] border border-white/10 transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                       </Link>
 
                       {/* MOVIE / SERIES Badge */}
                       <span
                         className={cn(
-                          "pointer-events-none absolute top-2.5 left-2.5 rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-md",
+                          "hidden md:block pointer-events-none absolute top-2.5 left-2.5 rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-md",
                           isSeries
                             ? "bg-[#7C5CFF]/90 text-white shadow-sm"
                             : "bg-black/70 text-[#F4F4F6] border border-white/10"
@@ -993,7 +993,7 @@ export default function ProfilePage() {
                         {isSeries ? "SERIES" : "MOVIE"}
                       </span>
 
-                      <Link href={href} className="mt-2 block">
+                      <Link href={href} className="mt-2 hidden md:block">
                         <p className="truncate text-sm font-medium leading-snug text-zinc-100 group-hover:text-[#F5C518]">
                           {movie.title}
                         </p>
