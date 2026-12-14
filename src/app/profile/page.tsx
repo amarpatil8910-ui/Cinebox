@@ -139,8 +139,19 @@ export default function ProfilePage() {
   >({});
   const [viewAllSection, setViewAllSection] =
     useState<ProfileModalSection>(null);
-  const [showAllFavorites, setShowAllFavorites] = useState(false);
-  const [showAllWatchlist, setShowAllWatchlist] = useState(false);
+  const [activeListModal, setActiveListModal] = useState<
+    "favorites" | "watchlist" | null
+  >(null);
+
+  // Close the favorites/watchlist pop-up modal with Escape
+  useEffect(() => {
+    if (!activeListModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveListModal(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeListModal]);
   const [followModalMode, setFollowModalMode] = useState<
     "followers" | "following" | null
   >(null);
@@ -841,15 +852,11 @@ export default function ProfilePage() {
                 {favorites.length > 4 && (
                   <button
                     type="button"
-                    onClick={() => setShowAllFavorites((prev) => !prev)}
+                    onClick={() => setActiveListModal("favorites")}
                     className="inline-flex items-center gap-0.5 text-xs font-semibold text-zinc-400 hover:text-[#F4F4F6] md:text-sm"
                   >
-                    {showAllFavorites
-                      ? "Show Less"
-                      : `View All (${favorites.length})`}
-                    <ChevronRight
-                      className={cn("h-4 w-4", showAllFavorites && "rotate-90")}
-                    />
+                    View All ({favorites.length})
+                    <ChevronRight className="h-4 w-4" />
                   </button>
                 )}
                 <button
@@ -862,14 +869,8 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div
-              className={cn(
-                "grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4",
-                !showAllFavorites &&
-                  "[&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block"
-              )}
-            >
-              {(showAllFavorites ? favorites : previewFavorites).map((fav) => {
+            <div className="grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
+              {previewFavorites.map((fav) => {
                 const isSeries = fav.media_type === "tv";
                 const href = getMediaHref(fav);
 
@@ -921,9 +922,7 @@ export default function ProfilePage() {
 
               {/* Empty dashed slots up to 6 */}
               {Array.from({
-                length: showAllFavorites
-                  ? 0
-                  : Math.max(0, FAVORITES_PREVIEW_LIMIT - previewFavorites.length),
+                length: Math.max(0, FAVORITES_PREVIEW_LIMIT - previewFavorites.length),
               }).map((_, idx) => (
                 <div key={`empty-fav-${idx}`}>
                   <button
@@ -953,15 +952,11 @@ export default function ProfilePage() {
                 {watchlist.length > 4 && (
                   <button
                     type="button"
-                    onClick={() => setShowAllWatchlist((prev) => !prev)}
+                    onClick={() => setActiveListModal("watchlist")}
                     className="inline-flex items-center gap-0.5 text-xs font-semibold text-zinc-400 hover:text-[#F4F4F6] md:text-sm"
                   >
-                    {showAllWatchlist
-                      ? "Show Less"
-                      : `View All (${watchlist.length})`}
-                    <ChevronRight
-                      className={cn("h-4 w-4", showAllWatchlist && "rotate-90")}
-                    />
+                    View All ({watchlist.length})
+                    <ChevronRight className="h-4 w-4" />
                   </button>
                 )}
                 <button
@@ -978,14 +973,8 @@ export default function ProfilePage() {
                 Your watchlist is empty.
               </div>
             ) : (
-              <div
-                className={cn(
-                  "grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4",
-                  !showAllWatchlist &&
-                    "[&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block"
-                )}
-              >
-                {(showAllWatchlist ? watchlist : previewWatchlist).map((movie) => {
+              <div className="grid grid-cols-4 gap-2 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
+                {previewWatchlist.map((movie) => {
                   const isSeries = movie.media_type === "tv";
                   const href = getMediaHref(movie);
 
@@ -1302,6 +1291,63 @@ export default function ProfilePage() {
             )}
           </div>
         </section>
+      )}
+
+      {/* Favorites / Watchlist pop-up modal */}
+      {activeListModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setActiveListModal(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            activeListModal === "favorites"
+              ? `Favorites (${favorites.length})`
+              : `Personal Watchlist (${watchlist.length})`
+          }
+        >
+          <div
+            className="flex max-h-[82vh] w-full max-w-lg flex-col rounded-2xl border border-white/10 bg-[#14161d] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 flex items-center justify-between border-b border-white/10 bg-[#14161d] px-5 py-4">
+              <h2 className="text-base font-bold text-zinc-100">
+                {activeListModal === "favorites"
+                  ? `Favorites (${favorites.length})`
+                  : `Personal Watchlist (${watchlist.length})`}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setActiveListModal(null)}
+                aria-label="Close"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5 overflow-y-auto p-4 sm:grid-cols-4">
+              {(activeListModal === "favorites" ? favorites : watchlist).map(
+                (item) => (
+                  <Link
+                    key={`${item.media_type ?? "movie"}-${item.id}`}
+                    href={getMediaHref(item)}
+                    onClick={() => setActiveListModal(null)}
+                    className="block"
+                  >
+                    <MoviePoster
+                      movieId={item.id}
+                      title={item.title}
+                      posterPath={item.poster_path}
+                      releaseDate={item.release_date}
+                      size="w500"
+                      className="aspect-[2/3] w-full rounded-md border border-white/10 bg-[#181A20]"
+                    />
+                  </Link>
+                )
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* View All Collection Modal */}
