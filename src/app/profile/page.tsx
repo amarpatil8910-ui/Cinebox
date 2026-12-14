@@ -28,7 +28,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { TopHeader } from "@/components/TopHeader";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
@@ -42,7 +42,7 @@ import {
 } from "@/components/ProfileViewAllModal";
 import { FollowListModal } from "@/components/FollowListModal";
 import { TMDB_GENRE_MAP, getTrendingAll, searchAllMedia } from "@/lib/tmdb";
-import { MovieSummary } from "@/types/cinebox";
+import { MovieSummary } from "@/types/cinesay";
 import { cn, formatRelativeTime, getMediaHref, getReleaseYear } from "@/lib/utils";
 
 type ProfileTab = "diary" | "reviews" | "watchlist" | "lists" | "stats";
@@ -121,7 +121,7 @@ export default function ProfilePage() {
     addComment,
     toggleFavorite,
     toggleWatchlist,
-  } = useCinebox();
+  } = useCinesay();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("watchlist");
   const [reviewsViewMode, setReviewsViewMode] = useState<ViewMode>("list");
@@ -329,7 +329,7 @@ export default function ProfilePage() {
       <TopHeader subtitle="Film Diary & Stats" />
 
       {/* User Header Card */}
-      <section className="cinebox-card relative mb-6 rounded-xl p-3.5 sm:p-5">
+      <section className="cinesay-card relative mb-6 rounded-xl p-3.5 sm:p-5">
         <Link
           href="/settings"
           aria-label="Open Settings"
@@ -596,7 +596,7 @@ export default function ProfilePage() {
           </div>
 
           {filteredReviews.length === 0 ? (
-            <div className="cinebox-card p-10 text-center text-sm text-zinc-400">
+            <div className="cinesay-card p-10 text-center text-sm text-zinc-400">
               {writtenReviews.length === 0
                 ? "You haven't written any reviews yet."
                 : "No reviews matched your search."}
@@ -626,7 +626,7 @@ export default function ProfilePage() {
                     key={rev.id}
                     id={`review-${rev.id}`}
                     className={cn(
-                      "cinebox-card flex items-start gap-3 rounded-xl p-4 transition-colors hover:border-white/15 md:gap-4 md:p-5",
+                      "cinesay-card flex items-start gap-3 rounded-xl p-4 transition-colors hover:border-white/15 md:gap-4 md:p-5",
                       highlightedReviewId === rev.id && "ring-2 ring-[#F5C518]"
                     )}
                   >
@@ -1093,7 +1093,7 @@ export default function ProfilePage() {
               </div>
             </div>
             {watchlist.length === 0 ? (
-              <div className="cinebox-card p-8 text-center text-sm text-zinc-400">
+              <div className="cinesay-card p-8 text-center text-sm text-zinc-400">
                 Your watchlist is empty.
               </div>
             ) : (
@@ -1178,7 +1178,7 @@ export default function ProfilePage() {
           </div>
 
           {lists.length === 0 ? (
-            <div className="cinebox-card p-10 text-center">
+            <div className="cinesay-card p-10 text-center">
               <Layers className="mx-auto mb-2 h-7 w-7 text-zinc-400" />
               <p className="text-base font-semibold text-[#F4F4F6]">
                 No custom lists yet
@@ -1204,7 +1204,7 @@ export default function ProfilePage() {
                 return (
                   <div
                     key={list.id}
-                    className="cinebox-card flex flex-col justify-between p-4 transition-colors hover:border-white/15 md:p-5"
+                    className="cinesay-card flex flex-col justify-between p-4 transition-colors hover:border-white/15 md:p-5"
                   >
                     <div className="mb-3.5 flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -1298,7 +1298,7 @@ export default function ProfilePage() {
                   onClick={() =>
                     setViewAllSection({ type: "lists", focusListId: list.id })
                   }
-                  className="cinebox-card group flex w-full items-center justify-between gap-5 px-4 py-4 text-left transition-colors hover:border-[#F5C518]/40 md:p-5"
+                  className="cinesay-card group flex w-full items-center justify-between gap-5 px-4 py-4 text-left transition-colors hover:border-[#F5C518]/40 md:p-5"
                 >
                   <div className="flex min-w-0 items-center gap-5">
                     {/* Stacked mini poster preview */}

@@ -1,4 +1,4 @@
-import { UserProfile, UserSettings } from "@/types/cinebox";
+import { UserProfile, UserSettings } from "@/types/cinesay";
 
 /** Blank profile used before a real Supabase user signs in. */
 export const EMPTY_USER_PROFILE: UserProfile = {

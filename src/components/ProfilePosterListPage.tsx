@@ -5,17 +5,17 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { MoviePoster } from "@/components/MoviePoster";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 import { getMediaHref } from "@/lib/utils";
-import { MovieSummary } from "@/types/cinebox";
+import { MovieSummary } from "@/types/cinesay";
 
 type ListType = "favorites" | "watchlist";
 
 function ProfilePosterListPageInner({ type }: { type: ListType }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { currentUser, favorites, watchlist, openFavoritesModal } = useCinebox();
+  const { currentUser, favorites, watchlist, openFavoritesModal } = useCinesay();
 
   const usernameParam = searchParams.get("username")?.trim() || null;
   const isOwn =
@@ -132,7 +132,7 @@ function ProfilePosterListPageInner({ type }: { type: ListType }) {
 
       <main className="px-4 pt-4 md:px-6">
         {items.length === 0 ? (
-          <div className="cinebox-card p-8 text-center text-sm text-zinc-400">
+          <div className="cinesay-card p-8 text-center text-sm text-zinc-400">
             {type === "favorites"
               ? "No favorites yet."
               : "This watchlist is empty."}

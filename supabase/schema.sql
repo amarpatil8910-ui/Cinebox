@@ -1,5 +1,5 @@
 -- ============================================================================
--- Cinebox PostgreSQL + Supabase Realtime Schema
+-- Cinesay PostgreSQL + Supabase Realtime Schema
 -- Run this script in your Supabase SQL Editor to enable live persistence,
 -- authentication hooks, Row Level Security (RLS), and Realtime chat/stories.
 -- ============================================================================

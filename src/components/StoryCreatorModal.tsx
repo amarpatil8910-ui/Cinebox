@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
-import { MovieSummary, StoryStatus } from "@/types/cinebox";
+import { useCinesay } from "@/context/CinesayContext";
+import { MovieSummary, StoryStatus } from "@/types/cinesay";
 import { MovieSearchPicker } from "@/components/MovieSearchPicker";
 import { MoviePoster } from "@/components/MoviePoster";
 import { getReleaseYear } from "@/lib/utils";
@@ -13,7 +13,7 @@ const STATUS_OPTIONS: StoryStatus[] = ["Watching Now", "In Theaters", "Rewatchin
 const EMOJI_OPTIONS = ["🍿", "🤯", "😭", "🔥", "🎬", "☕"];
 
 export function StoryCreatorModal() {
-  const { isStoryModalOpen, storyModalMovie, closeStoryModal, addStory } = useCinebox();
+  const { isStoryModalOpen, storyModalMovie, closeStoryModal, addStory } = useCinesay();
 
   return (
     <AnimatePresence>

@@ -5,12 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, Home, MessageCircle, Plus, User } from "lucide-react";
 import { motion } from "framer-motion";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
   const pathname = usePathname();
-  const { setQuickActionOpen, totalUnreadMessages } = useCinebox();
+  const { setQuickActionOpen, totalUnreadMessages } = useCinesay();
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -21,7 +21,7 @@ export function BottomNav() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center md:hidden">
       <nav
         aria-label="Primary navigation"
-        className="pointer-events-auto cinebox-glass flex w-full items-center justify-around px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+        className="pointer-events-auto cinesay-glass flex w-full items-center justify-around px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
       >
         <NavTab
           href="/"

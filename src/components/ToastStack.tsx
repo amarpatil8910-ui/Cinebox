@@ -3,11 +3,11 @@
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Sparkles, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { cn } from "@/lib/utils";
 
 export function ToastStack() {
-  const { toasts, dismissToast } = useCinebox();
+  const { toasts, dismissToast } = useCinesay();
 
   return (
     <div className="pointer-events-none fixed top-4 right-4 left-4 z-[80] flex flex-col items-center gap-2 md:left-auto md:w-80 md:items-end">
@@ -19,7 +19,7 @@ export function ToastStack() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.95 }}
             className={cn(
-              "pointer-events-auto cinebox-glass flex w-full items-start gap-3 rounded-2xl px-4 py-3 shadow-2xl",
+              "pointer-events-auto cinesay-glass flex w-full items-start gap-3 rounded-2xl px-4 py-3 shadow-2xl",
               toast.variant === "gold" && "border-[#F5C518]/35",
               toast.variant === "violet" && "border-[#7C5CFF]/40"
             )}

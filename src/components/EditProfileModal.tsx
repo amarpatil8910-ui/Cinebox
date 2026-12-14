@@ -3,7 +3,7 @@
 import React, { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, Check, Sparkles, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
   GENRE_PREFERENCE_OPTIONS,
@@ -25,7 +25,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 }
 
 function EditProfileModalBody({ onClose }: { onClose: () => void }) {
-  const { currentUser, updateProfile, uploadAvatar, showToast } = useCinebox();
+  const { currentUser, updateProfile, uploadAvatar, showToast } = useCinesay();
 
   const [displayName, setDisplayName] = useState(currentUser.displayName);
   const [username, setUsername] = useState(currentUser.username);
@@ -227,7 +227,7 @@ function EditProfileModalBody({ onClose }: { onClose: () => void }) {
                 )}
               >
                 {usernameValid
-                  ? `Profile URL: cinebox.app/@${normalizedUsername.toLowerCase()}`
+                  ? `Profile URL: cinesay.app/@${normalizedUsername.toLowerCase()}`
                   : "Use 3–20 letters, numbers, or underscores only."}
               </p>
             </div>

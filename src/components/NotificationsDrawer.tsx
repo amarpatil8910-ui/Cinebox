@@ -13,7 +13,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { UserAvatar } from "@/components/UserAvatar";
 import { MoviePoster } from "@/components/MoviePoster";
 import { FollowActionButton } from "@/components/FollowActionButton";
@@ -38,7 +38,7 @@ export function NotificationsDrawer() {
     getFollowStatus,
     toggleFollowFriend,
     searchUsers,
-  } = useCinebox();
+  } = useCinesay();
 
   const [friendSearch, setFriendSearch] = useState("");
   const [searchedPeople, setSearchedPeople] = useState<
@@ -337,7 +337,7 @@ export function NotificationsDrawer() {
 
                 {filteredPeople.length === 0 ? (
                   <p className="rounded-2xl border border-white/[0.06] bg-[#0F1014]/70 p-4 text-center text-sm text-zinc-300">
-                    No Cinebox members matched &ldquo;{friendSearch}&rdquo;.
+                    No Cinesay members matched &ldquo;{friendSearch}&rdquo;.
                   </p>
                 ) : (
                   <div className="space-y-2.5">

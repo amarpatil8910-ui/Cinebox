@@ -25,7 +25,7 @@ import {
   ToastMessage,
   UserProfile,
   UserSettings,
-} from "@/types/cinebox";
+} from "@/types/cinesay";
 import {
   DEFAULT_USER_SETTINGS,
   EMPTY_USER_PROFILE,
@@ -65,7 +65,7 @@ interface UpdateProfileInput {
   favoriteGenres: string[];
 }
 
-interface CineboxContextValue {
+interface CinesayContextValue {
   currentUser: UserProfile;
   settings: UserSettings;
   friends: UserProfile[];
@@ -168,9 +168,9 @@ interface CineboxContextValue {
   signOutSupabase: () => Promise<void>;
 }
 
-const CineboxContext = createContext<CineboxContextValue | null>(null);
+const CinesayContext = createContext<CinesayContextValue | null>(null);
 
-export function CineboxProvider({ children }: { children: React.ReactNode }) {
+export function CinesayProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<UserProfile>(EMPTY_USER_PROFILE);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
   const [friends, setFriends] = useState<UserProfile[]>([]);
@@ -621,7 +621,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
                 // signed-in user — fall back to a neutral author.
                 id: r.user_id,
                 username: "user",
-                displayName: "Cinebox member",
+                displayName: "Cinesay member",
                 avatarUrl: "",
                 bio: "",
                 followersCount: 0,
@@ -706,7 +706,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
 
     // Real-time subscription for messages and 24-hour stories
     const channel = supabase
-      .channel("cinebox-realtime")
+      .channel("cinesay-realtime")
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages" },
@@ -837,7 +837,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
             : {
                 id: data.user_id,
                 username: "user",
-                displayName: "Cinebox member",
+                displayName: "Cinesay member",
                 avatarUrl: "",
                 bio: "",
                 followersCount: 0,
@@ -1883,7 +1883,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) return error.message;
       setSupabaseUserEmail(data.user?.email ?? email);
-      showToast("Signed in to Cinebox", email, "gold");
+      showToast("Signed in to Cinesay", email, "gold");
       setAuthModalOpen(false);
       return null;
     },
@@ -1951,7 +1951,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
       }
 
       setSupabaseUserEmail(data.user?.email ?? email);
-      showToast("Welcome to Cinebox", `Account ready for @${cleanUsername}`, "gold");
+      showToast("Welcome to Cinesay", `Account ready for @${cleanUsername}`, "gold");
       setAuthModalOpen(false);
       return null;
     },
@@ -2300,7 +2300,7 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     [incomingRequests, activityNotifications]
   );
 
-  const value: CineboxContextValue = {
+  const value: CinesayContextValue = {
     currentUser,
     settings,
     friends,
@@ -2388,11 +2388,11 @@ export function CineboxProvider({ children }: { children: React.ReactNode }) {
     signOutSupabase,
   };
 
-  return <CineboxContext.Provider value={value}>{children}</CineboxContext.Provider>;
+  return <CinesayContext.Provider value={value}>{children}</CinesayContext.Provider>;
 }
 
-export function useCinebox() {
-  const ctx = useContext(CineboxContext);
-  if (!ctx) throw new Error("useCinebox must be used within CineboxProvider");
+export function useCinesay() {
+  const ctx = useContext(CinesayContext);
+  if (!ctx) throw new Error("useCinesay must be used within CinesayProvider");
   return ctx;
 }

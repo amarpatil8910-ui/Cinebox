@@ -12,7 +12,7 @@ import {
   Settings,
   User,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { UserAvatar } from "@/components/UserAvatar";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ export function DesktopSidebar() {
     isLiveSupabase,
     supabaseUserEmail,
     setAuthModalOpen,
-  } = useCinebox();
+  } = useCinesay();
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -55,12 +55,12 @@ export function DesktopSidebar() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/app-icon.png"
-            alt="Cinebox"
+            alt="Cinesay"
             className="h-9 w-9 shrink-0 object-contain transition-transform group-hover:scale-105"
           />
           <div>
             <span className="block text-lg font-bold tracking-tight text-zinc-100">
-              Cinebox
+              Cinesay
             </span>
             <span className="block text-xs font-medium text-zinc-400">
               Social Film Diary

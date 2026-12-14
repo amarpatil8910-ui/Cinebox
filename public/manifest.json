@@ -1,6 +1,6 @@
 {
-  "name": "Cinebox — Social Film Diary & Live Chat",
-  "short_name": "Cinebox",
+  "name": "Cinesay",
+  "short_name": "Cinesay",
   "description": "Track films, share 24-hour Watching Now stories, and chat with friends over rich movie cards.",
   "start_url": "/",
   "display": "standalone",

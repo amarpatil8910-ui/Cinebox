@@ -23,7 +23,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { TopHeader } from "@/components/TopHeader";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
@@ -44,7 +44,7 @@ import {
   MovieSummary,
   ReviewItem,
   UserProfile,
-} from "@/types/cinebox";
+} from "@/types/cinesay";
 import {
   calculateDynamicTasteMatch,
   cn,
@@ -139,7 +139,7 @@ export default function FriendProfilePage({
     toggleFollowFriend,
     toggleLikeReview,
     openShareModal,
-  } = useCinebox();
+  } = useCinesay();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("watchlist");
   const [reviewsViewMode, setReviewsViewMode] = useState<ViewMode>("list");
@@ -560,13 +560,13 @@ export default function FriendProfilePage({
     return (
       <div>
         <TopHeader subtitle="User Not Found" />
-        <div className="cinebox-card flex flex-col items-center justify-center p-12 text-center">
+        <div className="cinesay-card flex flex-col items-center justify-center p-12 text-center">
           <Film className="mb-3 h-8 w-8 text-zinc-400" />
           <h1 className="text-xl font-bold text-[#F4F4F6] md:text-2xl">
             @{rawUsername} not found
           </h1>
           <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-zinc-400">
-            We couldn&apos;t find a Cinebox profile with that username.
+            We couldn&apos;t find a Cinesay profile with that username.
           </p>
           <Link
             href="/explore"
@@ -595,7 +595,7 @@ export default function FriendProfilePage({
       </div>
 
       {/* Friend Profile Header Card */}
-      <section className="cinebox-card mb-6 rounded-xl p-3.5 sm:p-5">
+      <section className="cinesay-card mb-6 rounded-xl p-3.5 sm:p-5">
         <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4 sm:items-center">
             <button
@@ -983,7 +983,7 @@ export default function FriendProfilePage({
           </div>
 
           {visibleReviews.length === 0 ? (
-            <div className="cinebox-card p-10 text-center text-sm text-zinc-400">
+            <div className="cinesay-card p-10 text-center text-sm text-zinc-400">
               {friendProfile.displayName} hasn&apos;t written any reviews yet.
             </div>
           ) : reviewsViewMode === "grid" ? (
@@ -1010,7 +1010,7 @@ export default function FriendProfilePage({
                     key={rev.id}
                     id={`review-${rev.id}`}
                     className={cn(
-                      "cinebox-card flex items-start gap-4 rounded-xl p-4 transition-colors hover:border-white/15 md:p-5",
+                      "cinesay-card flex items-start gap-4 rounded-xl p-4 transition-colors hover:border-white/15 md:p-5",
                       highlightedReviewId === rev.id && "ring-2 ring-[#F5C518]"
                     )}
                   >
@@ -1116,7 +1116,7 @@ export default function FriendProfilePage({
           </div>
 
           {friendLists.length === 0 ? (
-            <div className="cinebox-card p-10 text-center">
+            <div className="cinesay-card p-10 text-center">
               <Layers className="mx-auto mb-2 h-7 w-7 text-zinc-400" />
               <p className="text-base font-semibold text-[#F4F4F6]">
                 No public lists yet
@@ -1132,7 +1132,7 @@ export default function FriendProfilePage({
                 return (
                   <div
                     key={list.id}
-                    className="cinebox-card flex flex-col justify-between p-4 transition-colors hover:border-white/15 md:p-5"
+                    className="cinesay-card flex flex-col justify-between p-4 transition-colors hover:border-white/15 md:p-5"
                   >
                     <div className="mb-3.5 flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -1227,7 +1227,7 @@ export default function FriendProfilePage({
                   onClick={() =>
                     setViewAllSection({ type: "lists", focusListId: list.id })
                   }
-                  className="cinebox-card group flex w-full items-center justify-between gap-4 p-4 text-left transition-colors hover:border-[#F5C518]/40 md:p-5"
+                  className="cinesay-card group flex w-full items-center justify-between gap-4 p-4 text-left transition-colors hover:border-[#F5C518]/40 md:p-5"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div className="flex shrink-0 -space-x-3">

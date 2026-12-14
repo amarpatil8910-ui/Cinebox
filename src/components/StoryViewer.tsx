@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bookmark, Check, ChevronLeft, ChevronRight, Send, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { getBackdropUrl } from "@/lib/tmdb";
 import { formatRelativeTime, getMediaHref, getReleaseYear, getUserHref } from "@/lib/utils";
 import { MoviePoster } from "@/components/MoviePoster";
@@ -24,7 +24,7 @@ export function StoryViewer() {
     sendMessage,
     currentUser,
     showToast,
-  } = useCinebox();
+  } = useCinesay();
 
   const [reply, setReply] = useState("");
   const [paused, setPaused] = useState(false);

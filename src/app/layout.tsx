@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { CineboxProvider } from "@/context/CineboxContext";
+import { CinesayProvider } from "@/context/CinesayContext";
 import { AppShell } from "@/components/AppShell";
 import { QuickActionSheet } from "@/components/QuickActionSheet";
 import { ReviewModal } from "@/components/ReviewModal";
@@ -21,9 +21,27 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Cinebox — Social Film Diary & Live Cinema Chat",
+  title: "Cinesay — Social Film Diary, Reviews & Watchlist",
   description:
-    "Track global films, share 24-hour Watching Now stories, and chat with friends over rich movie cards.",
+    "Track movies and TV shows you watch, share honest reviews with friends, and organize your personal watchlist on Cinesay.",
+  keywords: [
+    "Cinesay",
+    "movie tracker",
+    "film diary",
+    "movie reviews",
+    "watchlist",
+  ],
+  openGraph: {
+    title: "Cinesay — Social Film Diary & Reviews",
+    description:
+      "Track movies, share reviews with friends, and build your watchlist.",
+    siteName: "Cinesay",
+    type: "website",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -35,7 +53,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Cinebox",
+    title: "Cinesay",
   },
 };
 
@@ -54,7 +72,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${jakarta.variable} dark`}>
       <body className="min-h-screen bg-[#0F1014] text-[#F4F4F5] antialiased selection:bg-[#F5C518]/30 selection:text-[#F4F4F5]">
-        <CineboxProvider>
+        <CinesayProvider>
           <ToastStack />
           <AppShell>{children}</AppShell>
           <QuickActionSheet />
@@ -66,7 +84,7 @@ export default function RootLayout({
           <StoryViewer />
           <AuthModal />
           <NotificationsDrawer />
-        </CineboxProvider>
+        </CinesayProvider>
       </body>
     </html>
   );

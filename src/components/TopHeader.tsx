@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Database } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 
 export function TopHeader({
   subtitle,
@@ -12,7 +12,7 @@ export function TopHeader({
   subtitle?: string;
   rightAction?: React.ReactNode;
 }) {
-  const { isLiveSupabase, supabaseUserEmail, setAuthModalOpen } = useCinebox();
+  const { isLiveSupabase, supabaseUserEmail, setAuthModalOpen } = useCinesay();
 
   return (
     <header className="mb-3 flex items-center justify-between gap-2 pt-1 md:hidden">
@@ -20,12 +20,12 @@ export function TopHeader({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/app-icon.png"
-          alt="Cinebox"
+          alt="Cinesay"
           className="h-8 w-8 shrink-0 object-contain transition-transform group-hover:scale-105"
         />
         <div>
           <span className="text-xl font-bold tracking-tight text-zinc-100">
-            Cinebox
+            Cinesay
           </span>
           {subtitle && (
             <p className="text-[11px] font-medium leading-tight text-zinc-400">

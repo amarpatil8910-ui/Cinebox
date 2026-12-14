@@ -11,10 +11,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { searchAllMedia } from "@/lib/tmdb";
 import { MoviePoster } from "@/components/MoviePoster";
-import { MovieSummary } from "@/types/cinebox";
+import { MovieSummary } from "@/types/cinesay";
 import { cn, getReleaseYear } from "@/lib/utils";
 
 export function FavoritesModal() {
@@ -24,7 +24,7 @@ export function FavoritesModal() {
     favorites,
     reorderFavorites,
     showToast,
-  } = useCinebox();
+  } = useCinesay();
 
   // Local draft so remove/reorder/add only persist on Save
   const [selectedFavorites, setSelectedFavorites] =

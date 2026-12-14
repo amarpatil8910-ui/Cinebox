@@ -15,9 +15,9 @@ import {
   Star,
   Tv,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { getBackdropUrl, getMovieDetails, getPosterUrl } from "@/lib/tmdb";
-import { MediaType, MovieDetails } from "@/types/cinebox";
+import { MediaType, MovieDetails } from "@/types/cinesay";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -38,7 +38,7 @@ function MovieDetailContent({ movieId }: { movieId: number }) {
     openReviewModal,
     openStoryModal,
     openShareModal,
-  } = useCinebox();
+  } = useCinesay();
 
   const [movie, setMovie] = useState<MovieDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -345,7 +345,7 @@ function MovieDetailContent({ movieId }: { movieId: number }) {
             <div className="md:hidden">{actionButtons}</div>
 
             {/* Synopsis */}
-            <section className="cinebox-card p-3.5 md:p-4">
+            <section className="cinesay-card p-3.5 md:p-4">
               <h2 className="mb-2 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
                 Synopsis
               </h2>
@@ -355,7 +355,7 @@ function MovieDetailContent({ movieId }: { movieId: number }) {
             </section>
 
             {/* Where to Watch */}
-            <section className="cinebox-card p-3.5 md:p-4">
+            <section className="cinesay-card p-3.5 md:p-4">
               <div className="mb-2.5 flex items-center gap-2">
                 <Tv className="h-4 w-4 text-[#F5C518]" />
                 <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
@@ -400,7 +400,7 @@ function MovieDetailContent({ movieId }: { movieId: number }) {
                   {movie.credits.cast.map((actor) => (
                     <div
                       key={actor.id}
-                      className="cinebox-card w-40 shrink-0 p-4 text-center"
+                      className="cinesay-card w-40 shrink-0 p-4 text-center"
                     >
                       <div className="mx-auto mb-2.5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-[#0F1014] text-sm font-bold text-[#F5C518] ring-1 ring-white/10">
                         {actor.profile_path ? (
@@ -441,7 +441,7 @@ function MovieDetailContent({ movieId }: { movieId: number }) {
                 )}
               </div>
               {friendReviews.length === 0 ? (
-                <div className="cinebox-card p-4 text-center text-sm leading-relaxed text-zinc-400 md:p-5">
+                <div className="cinesay-card p-4 text-center text-sm leading-relaxed text-zinc-400 md:p-5">
                   None of your friends have logged {movie.title} yet. Be the first!
                 </div>
               ) : (

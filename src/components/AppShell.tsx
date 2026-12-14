@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { DesktopSidebar } from "@/components/DesktopSidebar";
 import { BottomNav } from "@/components/BottomNav";
 import { ProfileSetupScreen } from "@/components/ProfileSetupScreen";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 
 const AUTH_ROUTES = ["/login", "/signup"];
 
@@ -13,7 +13,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { supabaseUserEmail, authInitialized, needsProfileSetup } =
-    useCinebox();
+    useCinesay();
 
   const isAuthRoute = AUTH_ROUTES.includes(pathname);
   const isAuthenticated = Boolean(supabaseUserEmail);

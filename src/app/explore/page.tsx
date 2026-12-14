@@ -12,13 +12,13 @@ import {
 } from "lucide-react";
 import { TopHeader } from "@/components/TopHeader";
 import { MoviePoster } from "@/components/MoviePoster";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import {
   discoverRegionalMovies,
   MediaFilter,
   searchAllMedia,
 } from "@/lib/tmdb";
-import { MovieSummary } from "@/types/cinebox";
+import { MovieSummary } from "@/types/cinesay";
 import { cn, getMediaHref, getReleaseYear } from "@/lib/utils";
 
 type ActiveFilterKey =
@@ -52,7 +52,7 @@ const FILTERS: Array<{
 ];
 
 export default function ExplorePage() {
-  const { isInWatchlist, toggleWatchlist } = useCinebox();
+  const { isInWatchlist, toggleWatchlist } = useCinesay();
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<ActiveFilterKey>("global");
   const [items, setItems] = useState<MovieSummary[]>([]);
@@ -160,7 +160,7 @@ export default function ExplorePage() {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="cinebox-card flex flex-col items-center justify-center p-4 py-10 text-center">
+          <div className="cinesay-card flex flex-col items-center justify-center p-4 py-10 text-center">
             <Film className="mb-2 h-6 w-6 text-zinc-400" />
             <p className="text-base font-bold text-zinc-100">No titles found</p>
             <p className="mt-1 text-sm leading-relaxed text-zinc-400">

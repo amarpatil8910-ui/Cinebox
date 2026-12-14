@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Star, Users } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +27,7 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
     signInWithSupabase,
     signUpWithSupabase,
     resetPasswordForEmail,
-  } = useCinebox();
+  } = useCinesay();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [displayName, setDisplayName] = useState("");
@@ -130,12 +130,12 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/app-icon.png"
-              alt="Cinebox"
+              alt="Cinesay"
               className="h-11 w-11 shrink-0 rounded-xl object-contain shadow-lg ring-1 ring-white/10"
             />
             <div>
               <span className="block text-2xl font-bold tracking-tight text-white leading-none">
-                Cinebox
+                Cinesay
               </span>
               <span className="mt-1 block text-xs text-[#F5C518] font-medium tracking-wide">
                 Social Film Diary
@@ -272,7 +272,7 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {mode === "login" ? "Welcome back" : "Join Cinebox"}
+                  {mode === "login" ? "Welcome back" : "Join Cinesay"}
                 </h2>
                 <p className="mt-1 text-sm text-zinc-400">
                   {mode === "login"
@@ -447,7 +447,7 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
 
             {/* Footer */}
             <p className="text-center text-xs text-zinc-400">
-              New to Cinebox?{" "}
+              New to Cinesay?{" "}
               <button
                 type="button"
                 onClick={() => switchMode(mode === "login" ? "signup" : "login")}

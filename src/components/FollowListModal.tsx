@@ -4,10 +4,10 @@ import React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { UserAvatar } from "@/components/UserAvatar";
 import { FollowActionButton } from "@/components/FollowActionButton";
-import { UserProfile } from "@/types/cinebox";
+import { UserProfile } from "@/types/cinesay";
 import { getUserHref } from "@/lib/utils";
 
 interface FollowListModalProps {
@@ -23,7 +23,7 @@ export function FollowListModal({
   users,
   onClose,
 }: FollowListModalProps) {
-  const { currentUser, toggleFollowFriend, getFollowStatus } = useCinebox();
+  const { currentUser, toggleFollowFriend, getFollowStatus } = useCinesay();
 
   return (
     <AnimatePresence>

@@ -3,14 +3,14 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ListPlus, Trash2, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
-import { MovieSummary } from "@/types/cinebox";
+import { useCinesay } from "@/context/CinesayContext";
+import { MovieSummary } from "@/types/cinesay";
 import { MovieSearchPicker } from "@/components/MovieSearchPicker";
 import { MoviePoster } from "@/components/MoviePoster";
 import { getReleaseYear } from "@/lib/utils";
 
 export function CreateListModal() {
-  const { isCreateListOpen, closeCreateListModal, createList } = useCinebox();
+  const { isCreateListOpen, closeCreateListModal, createList } = useCinesay();
 
   return (
     <AnimatePresence>

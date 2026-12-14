@@ -19,13 +19,13 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { TopHeader } from "@/components/TopHeader";
 import { MoviePoster } from "@/components/MoviePoster";
 import { MovieSearchPicker } from "@/components/MovieSearchPicker";
 import { UserAvatar } from "@/components/UserAvatar";
 import { FollowActionButton } from "@/components/FollowActionButton";
-import { ChatMessage, Conversation, MovieSummary, UserProfile } from "@/types/cinebox";
+import { ChatMessage, Conversation, MovieSummary, UserProfile } from "@/types/cinesay";
 import { cn, formatRelativeTime, getMediaHref, getReleaseYear, getUserHref } from "@/lib/utils";
 
 function findOrCreateConversation(
@@ -65,7 +65,7 @@ function SocialPageContent() {
     getFollowStatus,
     canMessageUser,
     showToast,
-  } = useCinebox();
+  } = useCinesay();
 
   const initialDeepLinkedFriendId = useMemo(() => {
     if (!friendUsernameParam) return null;
@@ -190,7 +190,7 @@ function SocialPageContent() {
           </h2>
           <div className="space-y-2">
             {filteredConversations.length === 0 ? (
-              <div className="cinebox-card p-3.5 text-center text-sm text-zinc-400">
+              <div className="cinesay-card p-3.5 text-center text-sm text-zinc-400">
                 No matching friend conversations found.
               </div>
             ) : (
@@ -205,7 +205,7 @@ function SocialPageContent() {
                     type="button"
                     onClick={() => openChat(conv.friend.id)}
                     className={cn(
-                      "cinebox-card flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors",
+                      "cinesay-card flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors",
                       isSelected
                         ? "md:border-[#7C5CFF]/70 md:bg-[#7C5CFF]/10"
                         : "hover:border-[#7C5CFF]/40"
@@ -293,7 +293,7 @@ function SocialPageContent() {
     return (
       <div className="flex h-full flex-col">
         {/* Chat Header */}
-        <div className="cinebox-card mb-3 flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+        <div className="cinesay-card mb-3 flex shrink-0 items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             {showMobileBack && (
               <button
@@ -357,7 +357,7 @@ function SocialPageContent() {
               exit={{ height: 0, opacity: 0 }}
               className="mb-3 shrink-0 overflow-hidden"
             >
-              <div className="cinebox-card p-3.5 md:p-4">
+              <div className="cinesay-card p-3.5 md:p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <h3 className="text-xs font-semibold tracking-wider text-[#F5C518] uppercase">
@@ -439,7 +439,7 @@ function SocialPageContent() {
         </AnimatePresence>
 
         {/* Messages Thread */}
-        <div className="cinebox-card flex-1 space-y-2.5 overflow-y-auto p-3.5">
+        <div className="cinesay-card flex-1 space-y-2.5 overflow-y-auto p-3.5">
           {conv.messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <Sparkles className="mb-2 h-7 w-7 text-[#7C5CFF]" />
@@ -620,7 +620,7 @@ function SocialPageContent() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
-              className="cinebox-card mt-2 shrink-0 p-4"
+              className="cinesay-card mt-2 shrink-0 p-4"
             >
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#F4F4F6]">
@@ -646,7 +646,7 @@ function SocialPageContent() {
         {dmUnlocked ? (
           <form
             onSubmit={(e) => handleSendText(e, friend.id)}
-            className="cinebox-card mt-2 flex shrink-0 items-center gap-2 p-2"
+            className="cinesay-card mt-2 flex shrink-0 items-center gap-2 p-2"
           >
             <button
               type="button"
@@ -699,7 +699,7 @@ function SocialPageContent() {
             </button>
           </form>
         ) : (
-          <div className="cinebox-card mt-2 flex shrink-0 flex-wrap items-center justify-between gap-3 border-white/10 p-4">
+          <div className="cinesay-card mt-2 flex shrink-0 flex-wrap items-center justify-between gap-3 border-white/10 p-4">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 text-zinc-300">
                 <Lock className="h-4 w-4" />
@@ -762,7 +762,7 @@ function SocialPageContent() {
           {desktopActiveConversation ? (
             renderChatPane(desktopActiveConversation, false)
           ) : (
-            <div className="cinebox-card flex h-full flex-col items-center justify-center p-6 text-center">
+            <div className="cinesay-card flex h-full flex-col items-center justify-center p-6 text-center">
               <Sparkles className="mb-3 h-7 w-7 text-[#7C5CFF]" />
               <p className="text-base font-bold text-zinc-100">
                 Select a conversation

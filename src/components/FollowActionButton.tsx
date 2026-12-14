@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Clock, UserCheck, UserPlus } from "lucide-react";
-import { FollowStatus } from "@/types/cinebox";
+import { FollowStatus } from "@/types/cinesay";
 import { cn } from "@/lib/utils";
 
 interface FollowActionButtonProps {

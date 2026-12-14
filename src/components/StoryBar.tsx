@@ -2,12 +2,12 @@
 
 import React from "react";
 import { Plus } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { UserAvatar } from "@/components/UserAvatar";
 import { cn } from "@/lib/utils";
 
 export function StoryBar() {
-  const { currentUser, stories, openStoryViewer, openStoryModal } = useCinebox();
+  const { currentUser, stories, openStoryViewer, openStoryModal } = useCinesay();
 
   return (
     <section aria-label="24-hour Watching Now stories" className="mb-2.5 py-1.5">

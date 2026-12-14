@@ -23,14 +23,14 @@ import {
   UserX,
   X,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { TopHeader } from "@/components/TopHeader";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
   DmPermission,
   StoryVisibility,
   StreamingRegion,
-} from "@/types/cinebox";
+} from "@/types/cinesay";
 import { cn, formatRelativeTime } from "@/lib/utils";
 
 function SwitchToggle({
@@ -98,7 +98,7 @@ function SettingsContent() {
     signOutSupabase,
     deleteAccount,
     showToast,
-  } = useCinebox();
+  } = useCinesay();
 
   // Security & Danger Zone State
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -175,7 +175,7 @@ function SettingsContent() {
     };
     downloadFile(
       JSON.stringify(payload, null, 2),
-      `cinebox-${currentUser.username}-film-data.json`,
+      `cinesay-${currentUser.username}-film-data.json`,
       "application/json"
     );
     showToast("Exported JSON", `${myDiary.length} logs & ${watchlist.length} watchlist items`, "gold");
@@ -211,7 +211,7 @@ function SettingsContent() {
     ];
     downloadFile(
       rows.join("\n"),
-      `cinebox-${currentUser.username}-film-data.csv`,
+      `cinesay-${currentUser.username}-film-data.csv`,
       "text/csv;charset=utf-8;"
     );
     showToast("Exported CSV", "Ready for Excel or Letterboxd import", "gold");
@@ -618,7 +618,7 @@ function SettingsContent() {
                       Blocked Users ({settings.blockedUsers.length})
                     </p>
                     <p className="text-xs leading-relaxed text-zinc-400 md:text-sm">
-                      View or unblock restricted Cinebox accounts.
+                      View or unblock restricted Cinesay accounts.
                     </p>
                   </div>
                 </div>

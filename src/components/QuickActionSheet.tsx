@@ -3,7 +3,7 @@
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Film, ListPlus, Sparkles, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 
 export function QuickActionSheet() {
   const {
@@ -12,7 +12,7 @@ export function QuickActionSheet() {
     openReviewModal,
     openStoryModal,
     openCreateListModal,
-  } = useCinebox();
+  } = useCinesay();
 
   return (
     <AnimatePresence>

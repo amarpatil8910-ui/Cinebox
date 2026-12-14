@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Database, Lock, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 
 export function AuthModal() {
   const router = useRouter();
@@ -17,7 +17,7 @@ export function AuthModal() {
     signInWithSupabase,
     signUpWithSupabase,
     signOutSupabase,
-  } = useCinebox();
+  } = useCinesay();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -197,7 +197,7 @@ export function AuthModal() {
                     ? "Connecting..."
                     : mode === "signin"
                     ? "Sign In"
-                    : "Create Cinebox Account"}
+                    : "Create Cinesay Account"}
                 </button>
               </form>
             )}

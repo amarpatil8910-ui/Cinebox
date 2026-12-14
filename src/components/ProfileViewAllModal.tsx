@@ -13,9 +13,9 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { getTrendingAll, searchAllMedia } from "@/lib/tmdb";
-import { MovieList, MovieSummary, ReviewItem } from "@/types/cinebox";
+import { MovieList, MovieSummary, ReviewItem } from "@/types/cinesay";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -68,7 +68,7 @@ export function ProfileViewAllModal({
   const [addSearch, setAddSearch] = useState("");
   const [addResults, setAddResults] = useState<MovieSummary[]>([]);
   const [addLoading, setAddLoading] = useState(false);
-  const { updateListMovies } = useCinebox();
+  const { updateListMovies } = useCinesay();
 
   // Reset the "+ Add Films" panel whenever a different section/list opens
   useEffect(() => {

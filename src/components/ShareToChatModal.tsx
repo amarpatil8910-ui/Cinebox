@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Lock, Send, Sparkles, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { MoviePoster } from "@/components/MoviePoster";
 import { UserAvatar } from "@/components/UserAvatar";
 import { FollowActionButton } from "@/components/FollowActionButton";
 import { getReleaseYear } from "@/lib/utils";
-import { SharedMoviePayload } from "@/types/cinebox";
+import { SharedMoviePayload } from "@/types/cinesay";
 
 export function ShareToChatModal() {
   const {
@@ -21,7 +21,7 @@ export function ShareToChatModal() {
     canMessageUser,
     getFollowStatus,
     toggleFollowFriend,
-  } = useCinebox();
+  } = useCinesay();
   const [note, setNote] = useState("");
 
   if (!shareModalMovie) return null;

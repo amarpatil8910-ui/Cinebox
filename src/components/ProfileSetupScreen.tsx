@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 
 const INPUT_CLASS =
   "w-full h-11 bg-[#0F1014] border border-white/10 rounded-xl px-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#F5C518] transition-colors";
 
 export function ProfileSetupScreen() {
-  const { currentUser, completeProfileSetup, signOutSupabase } = useCinebox();
+  const { currentUser, completeProfileSetup, signOutSupabase } = useCinesay();
 
   const [displayName, setDisplayName] = useState(currentUser.displayName);
   const [username, setUsername] = useState(currentUser.username);
@@ -31,7 +31,7 @@ export function ProfileSetupScreen() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/app-icon.png"
-            alt="Cinebox"
+            alt="Cinesay"
             className="h-11 w-11 shrink-0 rounded-xl object-contain shadow-lg ring-1 ring-white/10"
           />
           <div>
@@ -39,7 +39,7 @@ export function ProfileSetupScreen() {
               Set up your profile
             </h1>
             <p className="text-sm text-zinc-400">
-              Almost there — tell Cinebox who you are.
+              Almost there — tell Cinesay who you are.
             </p>
           </div>
         </div>

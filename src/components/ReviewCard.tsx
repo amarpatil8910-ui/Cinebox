@@ -12,8 +12,8 @@ import {
   Send,
   Share2,
 } from "lucide-react";
-import { ReviewItem } from "@/types/cinebox";
-import { useCinebox } from "@/context/CineboxContext";
+import { ReviewItem } from "@/types/cinesay";
+import { useCinesay } from "@/context/CinesayContext";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -40,7 +40,7 @@ export function ReviewCard({
   highlighted?: boolean;
 }) {
   const { currentUser, friends, settings, toggleLikeReview, addComment, openShareModal } =
-    useCinebox();
+    useCinesay();
   const [spoilerRevealed, setSpoilerRevealed] = useState(false);
   const author = review.userId === currentUser.id ? currentUser : review.user;
   const isFollowedFriend =
@@ -75,7 +75,7 @@ export function ReviewCard({
     <article
       id={id}
       className={cn(
-        "cinebox-card rounded-xl p-4 transition-colors hover:border-white/15 md:p-5",
+        "cinesay-card rounded-xl p-4 transition-colors hover:border-white/15 md:p-5",
         highlighted && "ring-2 ring-[#F5C518]"
       )}
     >

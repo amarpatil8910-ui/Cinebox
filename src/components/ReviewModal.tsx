@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { RotateCcw, Trash2, X } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
-import { MovieSummary, ReviewItem, ReviewTags } from "@/types/cinebox";
+import { useCinesay } from "@/context/CinesayContext";
+import { MovieSummary, ReviewItem, ReviewTags } from "@/types/cinesay";
 import { MovieSearchPicker } from "@/components/MovieSearchPicker";
 import { MoviePoster } from "@/components/MoviePoster";
 import { HalfStarPicker } from "@/components/StarRating";
@@ -19,7 +19,7 @@ export function ReviewModal() {
     addReview,
     updateReview,
     deleteReview,
-  } = useCinebox();
+  } = useCinesay();
 
   return (
     <AnimatePresence>

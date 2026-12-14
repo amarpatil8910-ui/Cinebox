@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Loader2, Search, Star, X } from "lucide-react";
-import { MovieSummary } from "@/types/cinebox";
+import { MovieSummary } from "@/types/cinesay";
 import { getTrendingAll, MediaFilter, searchAllMedia } from "@/lib/tmdb";
 import { cn, getReleaseYear } from "@/lib/utils";
 import { MoviePoster } from "@/components/MoviePoster";

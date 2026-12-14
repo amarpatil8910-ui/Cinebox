@@ -3,13 +3,13 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Bell, Flame, Film, Star, Users } from "lucide-react";
-import { useCinebox } from "@/context/CineboxContext";
+import { useCinesay } from "@/context/CinesayContext";
 import { TopHeader } from "@/components/TopHeader";
 import { StoryBar } from "@/components/StoryBar";
 import { ReviewCard } from "@/components/ReviewCard";
 import { MoviePoster } from "@/components/MoviePoster";
 import { cn, getMediaHref, getReleaseYear } from "@/lib/utils";
-import { ReviewItem } from "@/types/cinebox";
+import { ReviewItem } from "@/types/cinesay";
 
 export default function HomePage() {
   const {
@@ -19,7 +19,7 @@ export default function HomePage() {
     openReviewModal,
     unreadNotificationsCount,
     openNotificationsDrawer,
-  } = useCinebox();
+  } = useCinesay();
   const [feedTab, setFeedTab] = useState<"friends" | "trending">("trending");
 
   const followedIds = useMemo(() => {
@@ -323,7 +323,7 @@ export default function HomePage() {
                 ))}
               </>
             ) : (
-              <div className="cinebox-card flex flex-col items-center justify-center p-4 py-10 text-center">
+              <div className="cinesay-card flex flex-col items-center justify-center p-4 py-10 text-center">
                 <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/5 text-zinc-400">
                   <Film className="h-5 w-5" />
                 </div>
@@ -339,7 +339,7 @@ export default function HomePage() {
         ) : (
           <div className="space-y-4">
             {friendReviewsChronological.length === 0 ? (
-              <div className="cinebox-card flex flex-col items-center justify-center p-4 py-10 text-center">
+              <div className="cinesay-card flex flex-col items-center justify-center p-4 py-10 text-center">
                 <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/5 text-zinc-400">
                   <Film className="h-5 w-5" />
                 </div>
@@ -347,7 +347,7 @@ export default function HomePage() {
                   No friend activity yet
                 </h3>
                 <p className="mt-1 max-w-xs text-sm leading-relaxed text-zinc-400">
-                  Follow friends in Explore or switch to Trending to see popular reviews from Cinebox.
+                  Follow friends in Explore or switch to Trending to see popular reviews from Cinesay.
                 </p>
               </div>
             ) : (
