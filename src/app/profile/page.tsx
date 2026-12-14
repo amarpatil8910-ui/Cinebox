@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Bookmark,
@@ -102,6 +103,7 @@ const WATCHLIST_PREVIEW_LIMIT = 6;
 const LIST_POSTERS_PREVIEW_LIMIT = 4;
 
 export default function ProfilePage() {
+  const router = useRouter();
   const {
     currentUser,
     friends,
@@ -138,6 +140,20 @@ export default function ProfilePage() {
     queueMicrotask(() => setCurrentPage(1));
   }, [reviewsSearch]);
   const [listsViewMode, setListsViewMode] = useState<ViewMode>("list");
+
+  // Mobile (<768px) always uses the clean list layout for Reviews and Lists
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const applyMobileListView = () => {
+      if (media.matches) {
+        setReviewsViewMode("list");
+        setListsViewMode("list");
+      }
+    };
+    applyMobileListView();
+    media.addEventListener("change", applyMobileListView);
+    return () => media.removeEventListener("change", applyMobileListView);
+  }, []);
   const [revealedListSpoilers, setRevealedListSpoilers] = useState<
     Record<string, boolean>
   >({});
@@ -242,8 +258,15 @@ export default function ProfilePage() {
   // Deep link from a shared review in Messages: ?tab=reviews&reviewId=<id>
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("tab") === "reviews") {
-      queueMicrotask(() => setActiveTab("reviews"));
+    const tabParam = params.get("tab");
+    if (
+      tabParam === "diary" ||
+      tabParam === "reviews" ||
+      tabParam === "watchlist" ||
+      tabParam === "lists" ||
+      tabParam === "stats"
+    ) {
+      queueMicrotask(() => setActiveTab(tabParam));
     }
     const reviewId = params.get("reviewId");
     if (!reviewId || appliedReviewParamRef.current === reviewId) return;
@@ -575,7 +598,7 @@ export default function ProfilePage() {
                 </button>
               </div>
             </div>
-            {/* Mobile-only second row: search + view toggle */}
+            {/* Mobile-only second row: full-width search (no view toggle on mobile) */}
             <div className="mt-2.5 flex items-center gap-2 md:hidden">
               <input
                 type="text"
@@ -583,15 +606,8 @@ export default function ProfilePage() {
                 onChange={(e) => setReviewsSearch(e.target.value)}
                 placeholder="Search reviews by title"
                 aria-label="Search reviews"
-                className="h-10 flex-1 min-w-0 bg-[#181A20] border border-white/10 rounded-xl px-3.5 text-sm text-white focus:border-[#F5C518] focus:outline-none"
+                className="h-10 w-full flex-1 min-w-0 bg-[#181A20] border border-white/10 rounded-xl px-3.5 text-sm text-white focus:border-[#F5C518] focus:outline-none"
               />
-              <span className="flex h-10 shrink-0 items-center">
-                <ViewModeToggle
-                  value={reviewsViewMode}
-                  onChange={setReviewsViewMode}
-                  label="Reviews view mode"
-                />
-              </span>
             </div>
           </div>
 
@@ -1161,11 +1177,13 @@ export default function ProfilePage() {
               Custom Lists ({lists.length})
             </h2>
             <div className="flex items-center gap-2.5">
-              <ViewModeToggle
-                value={listsViewMode}
-                onChange={setListsViewMode}
-                label="Lists view mode"
-              />
+              <span className="hidden md:inline-flex">
+                <ViewModeToggle
+                  value={listsViewMode}
+                  onChange={setListsViewMode}
+                  label="Lists view mode"
+                />
+              </span>
               <button
                 type="button"
                 onClick={openCreateListModal}
@@ -1227,7 +1245,7 @@ export default function ProfilePage() {
                       <button
                         type="button"
                         onClick={() =>
-                          setViewAllSection({ type: "lists", focusListId: list.id })
+                          router.push(`/profile/lists/${list.id}`)
                         }
                         className="shrink-0 rounded-full border border-white/10 bg-[#0F1014] px-3 py-1 text-xs font-semibold text-zinc-300 hover:border-[#F5C518]/50 hover:text-[#F5C518]"
                       >
@@ -1264,7 +1282,7 @@ export default function ProfilePage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setViewAllSection({ type: "lists", focusListId: list.id })
+                            router.push(`/profile/lists/${list.id}`)
                           }
                           className="flex aspect-[2/3] flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-[#0F1014]/80 text-sm font-bold text-[#F5C518] hover:border-[#F5C518]/50"
                         >
@@ -1277,7 +1295,7 @@ export default function ProfilePage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setViewAllSection({ type: "lists", focusListId: list.id })
+                            router.push(`/profile/lists/${list.id}`)
                           }
                           className="hidden aspect-[2/3] flex-col items-center justify-center rounded-xl border border-white/[0.06] bg-[#0F1014]/50 text-xs font-semibold text-zinc-400 hover:border-[#F5C518]/40 hover:text-[#F5C518] sm:flex"
                         >
@@ -1296,7 +1314,7 @@ export default function ProfilePage() {
                   key={list.id}
                   type="button"
                   onClick={() =>
-                    setViewAllSection({ type: "lists", focusListId: list.id })
+                    router.push(`/profile/lists/${list.id}`)
                   }
                   className="cinesay-card group flex w-full items-center justify-between gap-5 px-4 py-4 text-left transition-colors hover:border-[#F5C518]/40 md:p-5"
                 >
