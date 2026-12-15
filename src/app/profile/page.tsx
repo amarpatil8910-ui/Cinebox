@@ -318,15 +318,6 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
-      {/* Mobile centered Profile title bar (hidden on standalone Reviews view) */}
-      {activeTab !== "reviews" && (
-        <div className="sticky top-0 z-30 -mx-4 -mt-4 mb-4 flex items-center justify-center border-b border-white/10 bg-[#0b0d12]/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:hidden">
-          <h1 className="text-center text-base font-bold tracking-tight text-white">
-            Profile
-          </h1>
-        </div>
-      )}
-
       {/* User Header Card */}
       <section
         className={cn(
@@ -591,12 +582,6 @@ export default function ProfilePage() {
       {/* TAB 2: REVIEWS */}
       {activeTab === "reviews" && (
         <section className="space-y-4">
-          {/* Mobile centered Reviews title bar (standalone view) */}
-          <div className="sticky top-0 z-30 -mx-4 -mt-4 flex items-center justify-center border-b border-white/10 bg-[#0b0d12]/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:hidden">
-            <h1 className="text-center text-base font-bold tracking-tight text-white">
-              Reviews
-            </h1>
-          </div>
           <div className="px-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">

@@ -96,13 +96,7 @@ export default function ExplorePage() {
   }, [query, mediaType, category]);
 
   return (
-    <div>
-      {/* Mobile centered Explore title bar */}
-      <div className="sticky top-0 z-30 -mx-4 flex items-center justify-center border-b border-white/10 bg-[#0b0d12]/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:hidden">
-        <h1 className="text-center text-base font-bold tracking-tight text-white">
-          Explore
-        </h1>
-      </div>
+    <div className="pt-3 md:pt-0">
 
       {/* Desktop Page Title */}
       <div className="mb-2 hidden items-center justify-between py-2 md:flex">
@@ -117,7 +111,7 @@ export default function ExplorePage() {
       </div>
 
       {/* Sticky Search + Filter Top Strip */}
-      <div className="sticky top-[49px] z-20 -mx-1 bg-[#0F1014]/95 px-1 pt-2.5 backdrop-blur-md md:top-0">
+      <div className="sticky top-0 z-20 -mx-1 bg-[#0F1014]/95 px-1 pt-2.5 backdrop-blur-md">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input

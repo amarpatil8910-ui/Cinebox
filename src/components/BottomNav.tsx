@@ -101,10 +101,10 @@ function NavTab({
       onClick={onClick}
       aria-label={label}
       className={cn(
-        "relative flex items-center justify-center rounded-2xl px-3 py-2 transition-colors",
+        "relative flex min-w-[60px] flex-col items-center justify-center rounded-2xl px-2.5 py-1.5 transition-colors",
         active
           ? "text-[#F5C518] drop-shadow-[0_0_8px_rgba(245,197,24,0.45)]"
-          : "text-zinc-400 hover:text-[#F4F4F6]"
+          : "text-white/60 hover:text-white"
       )}
     >
       <div className="relative">
@@ -115,6 +115,7 @@ function NavTab({
           </span>
         )}
       </div>
+      <span className="mt-0.5 text-[10px] font-medium leading-none">{label}</span>
     </Link>
   );
 }
