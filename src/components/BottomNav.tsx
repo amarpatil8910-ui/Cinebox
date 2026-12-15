@@ -1,16 +1,27 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Home, MessageCircle, Plus, User } from "lucide-react";
+import { Compass, Home, MessageSquareQuote, Plus, User } from "lucide-react";
 import { motion } from "framer-motion";
 import { useCinesay } from "@/context/CinesayContext";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
   const pathname = usePathname();
-  const { setQuickActionOpen, totalUnreadMessages } = useCinesay();
+  const { setQuickActionOpen } = useCinesay();
+
+  // Reviews lives at /profile?tab=reviews; highlight it only for that route.
+  const [isReviewsRoute, setIsReviewsRoute] = useState(false);
+  useEffect(() => {
+    queueMicrotask(() =>
+      setIsReviewsRoute(
+        pathname === "/profile" &&
+          new URLSearchParams(window.location.search).get("tab") === "reviews"
+      )
+    );
+  }, [pathname]);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -50,17 +61,18 @@ export function BottomNav() {
         </motion.button>
 
         <NavTab
-          href="/social"
-          label="Social"
-          active={isActive("/social")}
-          badgeCount={totalUnreadMessages}
-          icon={<MessageCircle className="h-5 w-5" strokeWidth={2} />}
+          href="/profile?tab=reviews"
+          label="Reviews"
+          active={isReviewsRoute}
+          onClick={() => setIsReviewsRoute(true)}
+          icon={<MessageSquareQuote className="h-5 w-5" strokeWidth={2} />}
         />
 
         <NavTab
           href="/profile"
           label="Profile"
-          active={isActive("/profile")}
+          active={isActive("/profile") && !isReviewsRoute}
+          onClick={() => setIsReviewsRoute(false)}
           icon={<User className="h-5 w-5" strokeWidth={2} />}
         />
       </nav>
@@ -74,16 +86,19 @@ function NavTab({
   active,
   icon,
   badgeCount = 0,
+  onClick,
 }: {
   href: string;
   label: string;
   active: boolean;
   icon: React.ReactNode;
   badgeCount?: number;
+  onClick?: () => void;
 }) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       className={cn(
         "relative flex min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2.5 py-1.5 transition-colors",
         active ? "text-[#F5C518]" : "text-zinc-400 hover:text-[#F4F4F6]"

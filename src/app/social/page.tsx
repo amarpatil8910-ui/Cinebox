@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
   ArrowLeft,
-  Bell,
   Bookmark,
   Check,
   Eye,
@@ -59,8 +58,6 @@ function SocialPageContent() {
     friends,
     followers,
     incomingRequests,
-    unreadNotificationsCount,
-    openNotificationsDrawer,
     acceptIncomingRequest,
     declineIncomingRequest,
     searchUsers,
@@ -203,40 +200,25 @@ function SocialPageContent() {
   // Helper to render the Conversations list pane
   const renderConversationListPane = (selectedId: string | null) => (
     <div className="flex h-full flex-col">
-      {/* Search Conversations + Notifications bell */}
-      <div className="mb-2.5 flex shrink-0 items-center gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search conversations..."
-            className="w-full rounded-xl border border-white/[0.07] bg-[#181A20] py-2 pr-9 pl-10 text-sm text-zinc-100 placeholder-zinc-400 focus:border-[#7C5CFF] focus:outline-none"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={openNotificationsDrawer}
-          aria-label="Open notifications and follow requests"
-          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-[#181A20] text-zinc-300 transition-colors hover:border-[#F5C518]/60 hover:text-[#F5C518]"
-        >
-          <Bell className="h-5 w-5" />
-          {unreadNotificationsCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#F5C518] px-1 text-[11px] font-extrabold text-[#0F1014] shadow-[0_0_10px_rgba(245,197,24,0.45)] ring-2 ring-[#0F1014]">
-              {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
-            </span>
-          )}
-        </button>
+      {/* Search Conversations */}
+      <div className="relative mb-2.5 shrink-0">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search conversations..."
+          className="w-full rounded-xl border border-white/[0.07] bg-[#181A20] py-2 pr-9 pl-10 text-sm text-zinc-100 placeholder-zinc-400 focus:border-[#7C5CFF] focus:outline-none"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto pr-0.5">

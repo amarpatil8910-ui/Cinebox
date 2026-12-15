@@ -174,7 +174,7 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl">
-      <TopHeader subtitle="Social Film Diary" rightAction={notificationButton} />
+      <TopHeader subtitle="Social Film Diary" />
 
       {/* Desktop Page Title + Top-Right Notifications Trigger */}
       <div className="mb-2.5 hidden items-center justify-between gap-4 py-1.5 md:flex">

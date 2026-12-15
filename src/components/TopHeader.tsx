@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Bell, Database } from "lucide-react";
+import { Bell, Database, MessageCircle } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
 
 export function TopHeader({
@@ -18,7 +18,11 @@ export function TopHeader({
     setAuthModalOpen,
     unreadNotificationsCount,
     openNotificationsDrawer,
+    totalUnreadMessages,
+    incomingRequests,
   } = useCinesay();
+
+  const socialBadgeCount = totalUnreadMessages + incomingRequests.length;
 
   return (
     <header className="mb-2 flex items-center justify-between gap-2 py-2 md:hidden">
@@ -78,6 +82,18 @@ export function TopHeader({
             </span>
           )}
         </button>
+        <Link
+          href="/social"
+          aria-label="Open Social and messages"
+          className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#181A20] text-zinc-300 transition-colors hover:border-[#7C5CFF]/60 hover:text-[#C4B5FD]"
+        >
+          <MessageCircle className="h-4 w-4" />
+          {socialBadgeCount > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#7C5CFF] px-1 text-[10px] font-extrabold text-white shadow-[0_0_10px_rgba(124,92,255,0.5)] ring-2 ring-[#0F1014]">
+              {socialBadgeCount > 9 ? "9+" : socialBadgeCount}
+            </span>
+          )}
+        </Link>
         {rightAction}
       </div>
     </header>

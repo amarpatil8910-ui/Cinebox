@@ -439,8 +439,8 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      {/* 3 Profile Sub-Tabs: single non-scrolling row on mobile */}
-      <div className="no-scrollbar mt-4 mb-5 grid w-full grid-cols-3 gap-1.5 md:mt-6 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1">
+      {/* Profile Sub-Tabs: 2-tab balanced row on mobile (Reviews lives in bottom nav) */}
+      <div className="no-scrollbar mt-4 mb-5 grid w-full grid-cols-2 gap-2 md:mt-6 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1">
         {(
           [
             {
@@ -458,6 +458,7 @@ export default function ProfilePage() {
             onClick={() => setActiveTab(key)}
             className={cn(
               "inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center text-[11px] font-semibold whitespace-nowrap transition-all md:gap-2 md:px-4 md:text-sm md:font-medium md:shrink-0",
+              key === "reviews" && "hidden md:inline-flex",
               activeTab === key
                 ? "border border-transparent bg-[#F5C518] text-[#0F1014]"
                 : "border border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"
