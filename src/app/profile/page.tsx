@@ -319,10 +319,17 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
-      <TopHeader subtitle="Film Diary" />
+      <div className={cn(activeTab === "reviews" && "hidden md:block")}>
+        <TopHeader subtitle="Film Diary" />
+      </div>
 
       {/* User Header Card */}
-      <section className="cinesay-card relative mb-4 rounded-xl p-3.5 md:mb-6 md:p-6">
+      <section
+        className={cn(
+          "cinesay-card relative mb-4 rounded-xl p-3.5 md:mb-6 md:p-6",
+          activeTab === "reviews" && "hidden md:block"
+        )}
+      >
         <Link
           href="/settings"
           aria-label="Open Settings"
@@ -440,7 +447,12 @@ export default function ProfilePage() {
       </section>
 
       {/* Profile Sub-Tabs: 2-tab balanced row on mobile (Reviews lives in bottom nav) */}
-      <div className="no-scrollbar mt-4 mb-5 grid w-full grid-cols-2 gap-2 md:mt-6 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1">
+      <div
+        className={cn(
+          "no-scrollbar mt-4 mb-5 grid w-full grid-cols-2 gap-2 md:mt-6 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1",
+          activeTab === "reviews" && "hidden md:flex"
+        )}
+      >
         {(
           [
             {
