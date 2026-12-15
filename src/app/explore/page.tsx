@@ -3,15 +3,12 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Bookmark,
-  Check,
   Film,
   Search,
   Star,
   X,
 } from "lucide-react";
 import { MoviePoster } from "@/components/MoviePoster";
-import { useCinesay } from "@/context/CinesayContext";
 import {
   discoverRegionalMovies,
   MediaFilter,
@@ -55,7 +52,6 @@ const CATEGORY_FILTERS: Array<{
 ];
 
 export default function ExplorePage() {
-  const { isInWatchlist, toggleWatchlist } = useCinesay();
   const [query, setQuery] = useState("");
   const [mediaType, setMediaType] = useState<MediaTypeFilter>("all");
   const [category, setCategory] = useState<CategoryFilter>("global");
@@ -184,7 +180,7 @@ export default function ExplorePage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-4 gap-2 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
+          <div className="grid grid-cols-4 gap-x-2.5 gap-y-3.5 px-3 md:grid-cols-5 md:gap-4 lg:grid-cols-6">
             {Array.from({ length: 12 }).map((_, i) => (
               <div
                 key={i}
@@ -201,9 +197,8 @@ export default function ExplorePage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-2 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
+          <div className="grid grid-cols-4 gap-x-2.5 gap-y-3.5 px-3 md:grid-cols-5 md:gap-4 lg:grid-cols-6">
             {items.map((item) => {
-              const saved = isInWatchlist(item.id);
               const isSeries = item.media_type === "tv";
               const href = getMediaHref(item);
 
@@ -237,34 +232,20 @@ export default function ExplorePage() {
                     {isSeries ? "SERIES" : "MOVIE"}
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleWatchlist(item)}
-                    aria-label={saved ? "Remove from watchlist" : "Add to watchlist"}
-                    className={`absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-md transition-all md:top-2.5 md:right-2.5 md:h-8 md:w-8 ${
-                      saved
-                        ? "bg-[#F5C518] text-[#0F1014]"
-                        : "bg-black/60 text-white/85 opacity-90 hover:bg-black/85"
-                    }`}
-                  >
-                    {saved ? (
-                      <Check className="h-3.5 w-3.5 md:h-4 md:w-4" strokeWidth={2.5} />
-                    ) : (
-                      <Bookmark className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                    )}
-                  </button>
-
                   <Link href={href} className="block md:mt-2">
-                    <p className="mt-1 truncate text-[11px] font-medium leading-tight text-white group-hover:text-[#F5C518] md:mt-0 md:text-sm md:leading-snug md:text-zinc-100">
+                    <p className="mt-1.5 truncate text-[11px] font-medium leading-snug text-white group-hover:text-[#F5C518] md:mt-0 md:text-sm md:text-zinc-100">
                       {item.title}
                     </p>
-                    <div className="mt-0.5 flex items-center gap-1 text-[10px] text-white/60 md:justify-between md:text-xs md:text-zinc-400">
+                    <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-none text-white/55 md:justify-between md:text-xs md:leading-normal md:text-zinc-400">
                       <span>{getReleaseYear(item.release_date)}</span>
                       {item.vote_average > 0 && (
-                        <span className="inline-flex items-center gap-1 text-[#F5C518]">
-                          <Star className="h-3 w-3 fill-[#F5C518] md:h-3.5 md:w-3.5" />
-                          {item.vote_average.toFixed(1)}
-                        </span>
+                        <>
+                          <span className="text-white/30 md:hidden">&middot;</span>
+                          <span className="inline-flex items-center gap-1 text-[#F5C518]">
+                            <Star className="h-3 w-3 fill-[#F5C518] md:h-3.5 md:w-3.5" />
+                            {item.vote_average.toFixed(1)}
+                          </span>
+                        </>
                       )}
                     </div>
                   </Link>
