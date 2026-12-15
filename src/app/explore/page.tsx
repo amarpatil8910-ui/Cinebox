@@ -130,7 +130,7 @@ export default function ExplorePage() {
         </div>
 
         {/* Dual filter pills: purple = format (media type), yellow = region/category */}
-        <div className="no-scrollbar mt-4 mb-6 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="no-scrollbar mt-4 mb-3 flex items-center gap-2 overflow-x-auto pb-1 md:mb-6">
           {MEDIA_FILTERS.map((f) => (
             <button
               key={f.key}
@@ -172,7 +172,7 @@ export default function ExplorePage() {
 
       {/* Results Grid */}
       <section className="mb-8">
-        <div className="mb-2.5 flex items-center justify-between">
+        <div className="mb-2.5 hidden items-center justify-between md:flex">
           <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
             {query.trim() ? `Results for "${query.trim()}"` : headingLabel}
           </h2>
@@ -180,11 +180,11 @@ export default function ExplorePage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-4 gap-x-2.5 gap-y-3.5 px-3 md:grid-cols-5 md:gap-4 lg:grid-cols-6">
+          <div className="grid grid-cols-4 gap-1.5 px-2.5 md:grid-cols-5 md:gap-3 lg:grid-cols-6">
             {Array.from({ length: 12 }).map((_, i) => (
               <div
                 key={i}
-                className="aspect-[2/3] animate-pulse rounded-xl bg-[#181A20]"
+                className="aspect-[2/3] animate-pulse rounded-[4px] bg-[#181A20] md:rounded-xl"
               />
             ))}
           </div>
@@ -197,7 +197,7 @@ export default function ExplorePage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-x-2.5 gap-y-3.5 px-3 md:grid-cols-5 md:gap-4 lg:grid-cols-6">
+          <div className="grid grid-cols-4 gap-1.5 px-2.5 md:grid-cols-5 md:gap-3 lg:grid-cols-6">
             {items.map((item) => {
               const isSeries = item.media_type === "tv";
               const href = getMediaHref(item);
@@ -208,7 +208,7 @@ export default function ExplorePage() {
                   className="group relative"
                 >
                   <Link href={href} className="block">
-                    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-white/5 md:rounded-none">
+                    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[4px] border border-white/10 bg-white/5 transition-transform active:scale-[0.98] md:rounded-none md:border-0">
                       <MoviePoster
                         movieId={item.id}
                         title={item.title}
@@ -223,7 +223,7 @@ export default function ExplorePage() {
                   {/* MOVIE / SERIES Badge */}
                   <span
                     className={cn(
-                      "pointer-events-none absolute top-1 left-1 rounded px-1 py-0.5 text-[8px] font-bold tracking-wider uppercase backdrop-blur-md md:top-2.5 md:left-2.5 md:rounded-md md:px-1.5 md:text-xs",
+                      "pointer-events-none absolute top-1 left-1 hidden rounded px-1 py-0.5 text-[8px] font-bold tracking-wider uppercase backdrop-blur-md md:top-2.5 md:left-2.5 md:block md:rounded-md md:px-1.5 md:text-xs",
                       isSeries
                         ? "bg-[#7C5CFF]/90 text-white shadow-sm"
                         : "bg-black/70 text-[#F4F4F6] border border-white/10"
@@ -232,7 +232,7 @@ export default function ExplorePage() {
                     {isSeries ? "SERIES" : "MOVIE"}
                   </span>
 
-                  <Link href={href} className="block md:mt-2">
+                  <Link href={href} className="hidden md:mt-2 md:block">
                     <p className="mt-1.5 truncate text-[11px] font-medium leading-snug text-white group-hover:text-[#F5C518] md:mt-0 md:text-sm md:text-zinc-100">
                       {item.title}
                     </p>
