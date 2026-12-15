@@ -4,13 +4,16 @@ import React from "react";
 import Link from "next/link";
 import { Bell, Database, MessageCircle } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
+import { cn } from "@/lib/utils";
 
 export function TopHeader({
   subtitle,
   rightAction,
+  hideSyncPill = false,
 }: {
   subtitle?: string;
   rightAction?: React.ReactNode;
+  hideSyncPill?: boolean;
 }) {
   const {
     isLiveSupabase,
@@ -49,7 +52,10 @@ export function TopHeader({
         <button
           type="button"
           onClick={() => setAuthModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#181A20] px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:border-white/20 hover:text-[#F4F4F6]"
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#181A20] px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:border-white/20 hover:text-[#F4F4F6]",
+            hideSyncPill && "hidden"
+          )}
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${

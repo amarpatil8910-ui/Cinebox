@@ -98,7 +98,9 @@ export default function ExplorePage() {
 
   return (
     <div>
-      <TopHeader subtitle="Global Movies & Series" />
+      <div className="hidden md:block">
+        <TopHeader subtitle="Global Movies & Series" />
+      </div>
 
       {/* Desktop Page Title */}
       <div className="mb-2 hidden items-center justify-between py-2 md:flex">
