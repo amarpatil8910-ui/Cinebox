@@ -587,6 +587,12 @@ export default function ProfilePage() {
       {/* TAB 2: REVIEWS */}
       {activeTab === "reviews" && (
         <section className="space-y-4">
+          {/* Mobile centered Reviews title bar (standalone view) */}
+          <div className="sticky top-0 z-30 -mx-4 flex items-center justify-center border-b border-white/10 bg-[#0b0d12]/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:hidden">
+            <h1 className="text-center text-base font-bold tracking-tight text-white">
+              Reviews
+            </h1>
+          </div>
           <div className="px-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
