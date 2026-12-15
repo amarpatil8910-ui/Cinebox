@@ -190,7 +190,7 @@ export default function ExplorePage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6">
+          <div className="grid grid-cols-4 gap-2 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
             {Array.from({ length: 12 }).map((_, i) => (
               <div
                 key={i}
@@ -207,7 +207,7 @@ export default function ExplorePage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6">
+          <div className="grid grid-cols-4 gap-2 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
             {items.map((item) => {
               const saved = isInWatchlist(item.id);
               const isSeries = item.media_type === "tv";
@@ -219,20 +219,22 @@ export default function ExplorePage() {
                   className="group relative"
                 >
                   <Link href={href} className="block">
-                    <MoviePoster
-                      movieId={item.id}
-                      title={item.title}
-                      posterPath={item.poster_path}
-                      releaseDate={item.release_date}
-                      size="w500"
-                      className="aspect-[2/3] w-full transition-transform duration-200 group-hover:scale-[1.02]"
-                    />
+                    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-white/5 md:rounded-none">
+                      <MoviePoster
+                        movieId={item.id}
+                        title={item.title}
+                        posterPath={item.poster_path}
+                        releaseDate={item.release_date}
+                        size="w500"
+                        className="aspect-[2/3] w-full transition-transform duration-200 group-hover:scale-[1.02]"
+                      />
+                    </div>
                   </Link>
 
                   {/* MOVIE / SERIES Badge */}
                   <span
                     className={cn(
-                      "pointer-events-none absolute top-2.5 left-2.5 rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-md",
+                      "pointer-events-none absolute top-1 left-1 rounded px-1 py-0.5 text-[8px] font-bold tracking-wider uppercase backdrop-blur-md md:top-2.5 md:left-2.5 md:rounded-md md:px-1.5 md:text-xs",
                       isSeries
                         ? "bg-[#7C5CFF]/90 text-white shadow-sm"
                         : "bg-black/70 text-[#F4F4F6] border border-white/10"
@@ -245,28 +247,28 @@ export default function ExplorePage() {
                     type="button"
                     onClick={() => toggleWatchlist(item)}
                     aria-label={saved ? "Remove from watchlist" : "Add to watchlist"}
-                    className={`absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition-all ${
+                    className={`absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-md transition-all md:top-2.5 md:right-2.5 md:h-8 md:w-8 ${
                       saved
                         ? "bg-[#F5C518] text-[#0F1014]"
                         : "bg-black/60 text-white/85 opacity-90 hover:bg-black/85"
                     }`}
                   >
                     {saved ? (
-                      <Check className="h-4 w-4" strokeWidth={2.5} />
+                      <Check className="h-3.5 w-3.5 md:h-4 md:w-4" strokeWidth={2.5} />
                     ) : (
-                      <Bookmark className="h-4 w-4" />
+                      <Bookmark className="h-3.5 w-3.5 md:h-4 md:w-4" />
                     )}
                   </button>
 
-                  <Link href={href} className="mt-2 block">
-                    <p className="truncate text-sm font-medium leading-snug text-zinc-100 group-hover:text-[#F5C518]">
+                  <Link href={href} className="block md:mt-2">
+                    <p className="mt-1 truncate text-[11px] font-medium leading-tight text-white group-hover:text-[#F5C518] md:mt-0 md:text-sm md:leading-snug md:text-zinc-100">
                       {item.title}
                     </p>
-                    <div className="mt-0.5 flex items-center justify-between text-xs text-zinc-400">
+                    <div className="mt-0.5 flex items-center gap-1 text-[10px] text-white/60 md:justify-between md:text-xs md:text-zinc-400">
                       <span>{getReleaseYear(item.release_date)}</span>
                       {item.vote_average > 0 && (
                         <span className="inline-flex items-center gap-1 text-[#F5C518]">
-                          <Star className="h-3.5 w-3.5 fill-[#F5C518]" />
+                          <Star className="h-3 w-3 fill-[#F5C518] md:h-3.5 md:w-3.5" />
                           {item.vote_average.toFixed(1)}
                         </span>
                       )}
