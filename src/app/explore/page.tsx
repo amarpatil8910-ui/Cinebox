@@ -10,7 +10,6 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { TopHeader } from "@/components/TopHeader";
 import { MoviePoster } from "@/components/MoviePoster";
 import { useCinesay } from "@/context/CinesayContext";
 import {
@@ -98,8 +97,11 @@ export default function ExplorePage() {
 
   return (
     <div>
-      <div className="hidden md:block">
-        <TopHeader subtitle="Global Movies & Series" />
+      {/* Mobile centered Explore title bar */}
+      <div className="sticky top-0 z-30 -mx-4 flex items-center justify-center border-b border-white/10 bg-[#0b0d12]/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:hidden">
+        <h1 className="text-center text-base font-bold tracking-tight text-white">
+          Explore
+        </h1>
       </div>
 
       {/* Desktop Page Title */}
@@ -115,7 +117,7 @@ export default function ExplorePage() {
       </div>
 
       {/* Sticky Search + Filter Top Strip */}
-      <div className="sticky top-0 z-20 -mx-1 bg-[#0F1014]/95 px-1 pt-2.5 backdrop-blur-md">
+      <div className="sticky top-[49px] z-20 -mx-1 bg-[#0F1014]/95 px-1 pt-2.5 backdrop-blur-md md:top-0">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input

@@ -32,20 +32,20 @@ export function BottomNav() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center md:hidden">
       <nav
         aria-label="Primary navigation"
-        className="pointer-events-auto cinesay-glass flex w-full items-center justify-around px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+        className="pointer-events-auto cinesay-glass flex h-14 w-full items-center justify-around px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
       >
         <NavTab
           href="/"
           label="Home"
           active={isActive("/")}
-          icon={<Home className="h-5 w-5" strokeWidth={2} />}
+          icon={<Home className="h-6 w-6" strokeWidth={2} />}
         />
 
         <NavTab
           href="/explore"
           label="Explore"
           active={isActive("/explore")}
-          icon={<Compass className="h-5 w-5" strokeWidth={2} />}
+          icon={<Compass className="h-6 w-6" strokeWidth={2} />}
         />
 
         {/* Central + Gold Pill Quick-Action Button */}
@@ -54,7 +54,7 @@ export function BottomNav() {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.94 }}
           onClick={() => setQuickActionOpen(true)}
-          aria-label="Quick actions: Log movie, post story, or create list"
+          aria-label="Log a film"
           className="flex h-11 w-14 items-center justify-center rounded-full bg-[#F5C518] text-[#0F1014] shadow-[0_6px_22px_rgba(245,197,24,0.38)] transition-colors hover:bg-[#ffd234]"
         >
           <Plus className="h-6 w-6" strokeWidth={2.6} />
@@ -65,7 +65,7 @@ export function BottomNav() {
           label="Reviews"
           active={isReviewsRoute}
           onClick={() => setIsReviewsRoute(true)}
-          icon={<MessageSquareQuote className="h-5 w-5" strokeWidth={2} />}
+          icon={<MessageSquareQuote className="h-6 w-6" strokeWidth={2} />}
         />
 
         <NavTab
@@ -73,7 +73,7 @@ export function BottomNav() {
           label="Profile"
           active={isActive("/profile") && !isReviewsRoute}
           onClick={() => setIsReviewsRoute(false)}
-          icon={<User className="h-5 w-5" strokeWidth={2} />}
+          icon={<User className="h-6 w-6" strokeWidth={2} />}
         />
       </nav>
     </div>
@@ -99,9 +99,12 @@ function NavTab({
     <Link
       href={href}
       onClick={onClick}
+      aria-label={label}
       className={cn(
-        "relative flex min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2.5 py-1.5 transition-colors",
-        active ? "text-[#F5C518]" : "text-zinc-400 hover:text-[#F4F4F6]"
+        "relative flex items-center justify-center rounded-2xl px-3 py-2 transition-colors",
+        active
+          ? "text-[#F5C518] drop-shadow-[0_0_8px_rgba(245,197,24,0.45)]"
+          : "text-zinc-400 hover:text-[#F4F4F6]"
       )}
     >
       <div className="relative">
@@ -112,7 +115,6 @@ function NavTab({
           </span>
         )}
       </div>
-      <span className="text-xs font-medium tracking-tight">{label}</span>
     </Link>
   );
 }
