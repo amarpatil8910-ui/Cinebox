@@ -20,6 +20,14 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Cinesay",
+  alternateName: "Cinesay Social Film Diary",
+  url: "https://cinesay.vercel.app/",
+};
+
 export const metadata: Metadata = {
   title: "Cinesay — Social Film Diary, Reviews & Watchlist",
   description:
@@ -45,9 +53,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: {
     icon: [
-      { url: "/app-icon.png", sizes: "1024x1024", type: "image/png" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.png", sizes: "384x384", type: "image/png" },
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
     ],
+    shortcut: "/favicon.ico",
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
@@ -72,6 +81,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${jakarta.variable} dark`}>
       <body className="min-h-screen bg-[#0F1014] text-[#F4F4F5] antialiased selection:bg-[#F5C518]/30 selection:text-[#F4F4F5]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
         <CinesayProvider>
           <ToastStack />
           <AppShell>{children}</AppShell>
