@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, Home, MessageSquareQuote, Plus, User } from "lucide-react";
@@ -11,17 +11,6 @@ import { cn } from "@/lib/utils";
 export function BottomNav() {
   const pathname = usePathname();
   const { setQuickActionOpen } = useCinesay();
-
-  // Reviews lives at /profile?tab=reviews; highlight it only for that route.
-  const [isReviewsRoute, setIsReviewsRoute] = useState(false);
-  useEffect(() => {
-    queueMicrotask(() =>
-      setIsReviewsRoute(
-        pathname === "/profile" &&
-          new URLSearchParams(window.location.search).get("tab") === "reviews"
-      )
-    );
-  }, [pathname]);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -61,18 +50,16 @@ export function BottomNav() {
         </motion.button>
 
         <NavTab
-          href="/profile?tab=reviews"
+          href="/reviews"
           label="Reviews"
-          active={isReviewsRoute}
-          onClick={() => setIsReviewsRoute(true)}
+          active={pathname === "/reviews"}
           icon={<MessageSquareQuote className="h-6 w-6" strokeWidth={2} />}
         />
 
         <NavTab
           href="/profile"
           label="Profile"
-          active={isActive("/profile") && !isReviewsRoute}
-          onClick={() => setIsReviewsRoute(false)}
+          active={isActive("/profile")}
           icon={<User className="h-6 w-6" strokeWidth={2} />}
         />
       </nav>

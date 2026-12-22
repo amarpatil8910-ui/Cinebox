@@ -24,7 +24,7 @@ const websiteJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: "Cinesay",
-  alternateName: "Cinesay Social Film Diary",
+  alternateName: ["Cinesay Film Diary", "cinesay.vercel.app"],
   url: "https://cinesay.vercel.app/",
 };
 
