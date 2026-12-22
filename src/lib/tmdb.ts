@@ -755,7 +755,8 @@ function filterByMediaType(
 }
 
 export async function getTrendingAll(
-  mediaFilter: MediaFilter = "all"
+  mediaFilter: MediaFilter = "all",
+  page = 1
 ): Promise<MovieSummary[]> {
   const endpoint =
     mediaFilter === "movie"
@@ -767,6 +768,7 @@ export async function getTrendingAll(
   const data = await tmdbFetch<{ results: RawTmdbMedia[] }>(endpoint, {
     language: "en-US",
     include_adult: false,
+    page,
   });
 
   if (data?.results?.length) {

@@ -162,7 +162,7 @@ export default function HomePage() {
                   Popular this week
                 </h2>
                 <Link
-                  href="/explore"
+                  href="/popular"
                   className="flex items-center gap-1 text-xs font-semibold text-zinc-400 hover:text-[#F5C518]"
                 >
                   See all <ChevronRight className="h-3 w-3" />

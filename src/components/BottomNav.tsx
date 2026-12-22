@@ -12,6 +12,8 @@ export function BottomNav() {
   const pathname = usePathname();
   const { setQuickActionOpen } = useCinesay();
 
+  if (pathname === "/popular") return null;
+
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
