@@ -410,17 +410,17 @@ export default function ReviewsPage() {
         <div
           role="group"
           aria-label="Activity feed"
-          className="inline-flex w-full items-center rounded-xl border border-white/[0.07] bg-[#181A20] p-1"
+          className="grid grid-cols-2 gap-1 w-full max-w-md bg-[#181A20] p-1 rounded-xl border border-white/[0.07]"
         >
           <button
             type="button"
             onClick={() => setActiveTab("Friends")}
             aria-pressed={activeTab === "Friends"}
             className={cn(
-              "flex h-9 w-full shrink-0 items-center justify-center rounded-lg text-sm font-semibold transition-all",
+              "w-full py-2 px-3 rounded-lg text-sm font-semibold text-center transition-colors",
               activeTab === "Friends"
                 ? "bg-[#F5C518] text-black"
-                : "text-zinc-400 hover:text-zinc-100"
+                : "text-zinc-400 hover:text-white"
             )}
           >
             Friends
@@ -430,10 +430,10 @@ export default function ReviewsPage() {
             onClick={() => setActiveTab("You")}
             aria-pressed={activeTab === "You"}
             className={cn(
-              "flex h-9 w-full shrink-0 items-center justify-center rounded-lg text-sm font-semibold transition-all",
+              "w-full py-2 px-3 rounded-lg text-sm font-semibold text-center transition-colors",
               activeTab === "You"
                 ? "bg-[#F5C518] text-black"
-                : "text-zinc-400 hover:text-zinc-100"
+                : "text-zinc-400 hover:text-white"
             )}
           >
             You
