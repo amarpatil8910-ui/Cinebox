@@ -3,5 +3,5 @@
 import { ReviewsFeed } from "@/components/ReviewsFeed";
 
 export default function ReviewsPage() {
-  return <ReviewsFeed />;
+  return <ReviewsFeed showSwitcher />;
 }

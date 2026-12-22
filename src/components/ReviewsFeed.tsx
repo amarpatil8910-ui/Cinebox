@@ -22,6 +22,7 @@ import {
   getReleaseYear,
   getUserHref,
 } from "@/lib/utils";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { ReviewItem, UserProfile } from "@/types/cinesay";
 
 function formatShortRelativeTime(isoString: string): string {
@@ -38,6 +39,8 @@ function formatShortRelativeTime(isoString: string): string {
     day: "numeric",
   });
 }
+
+type FeedTab = "Friends" | "You";
 
 function ActionMenu({
   review,
@@ -306,7 +309,7 @@ function ActivityRow({ review, currentUser }: { review: ReviewItem; currentUser:
 function EmptyState({
   tab,
 }: {
-  tab: "Friends";
+  tab: FeedTab;
 }) {
   const isFriends = tab === "Friends";
   return (
@@ -334,12 +337,14 @@ function EmptyState({
   );
 }
 
-export function ReviewsFeed() {
+export function ReviewsFeed({ showSwitcher = false }: { showSwitcher?: boolean }) {
   const {
     currentUser,
     friends,
     reviews,
   } = useCinesay();
+
+  const [activeTab, setActiveTab] = useState<FeedTab>("Friends");
 
   const followedIds = useMemo(() => {
     const ids = new Set<string>();
@@ -358,14 +363,38 @@ export function ReviewsFeed() {
       );
   }, [reviews, followedIds]);
 
+  const myActivity = useMemo(() => {
+    return reviews
+      .filter((r) => r.userId === currentUser.id)
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  }, [reviews, currentUser.id]);
+
+  const activeFeed = activeTab === "Friends" ? friendActivity : myActivity;
+
   return (
     <div className="space-y-2">
-      {/* Feed: friends' reviews/activity only */}
+      {showSwitcher && (
+        <SegmentedTabs
+          tabs={[
+            { key: "Friends", label: "Friends" },
+            { key: "You", label: "You" },
+          ]}
+          activeKey={activeTab}
+          onChange={(key) => setActiveTab(key as FeedTab)}
+          wrapperClassName="grid grid-cols-2 gap-1 w-full max-w-md mx-auto bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07]"
+          chipClassName="w-full py-1.5 px-3 rounded-[10px] text-xs font-semibold"
+        />
+      )}
+
+      {/* Feed: friends' reviews/activity only, or friends/you when showSwitcher */}
       <div className="px-1">
-        {friendActivity.length === 0 ? (
-          <EmptyState tab="Friends" />
+        {activeFeed.length === 0 ? (
+          <EmptyState tab={activeTab} />
         ) : (
-          friendActivity.map((review) => (
+          activeFeed.map((review) => (
             <ActivityRow
               key={review.id}
               review={review}
