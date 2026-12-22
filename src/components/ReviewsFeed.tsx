@@ -22,7 +22,6 @@ import {
   getReleaseYear,
   getUserHref,
 } from "@/lib/utils";
-import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { ReviewItem, UserProfile } from "@/types/cinesay";
 
 function formatShortRelativeTime(isoString: string): string {
@@ -39,8 +38,6 @@ function formatShortRelativeTime(isoString: string): string {
     day: "numeric",
   });
 }
-
-type FeedTab = "Friends" | "You";
 
 function ActionMenu({
   review,
@@ -309,7 +306,7 @@ function ActivityRow({ review, currentUser }: { review: ReviewItem; currentUser:
 function EmptyState({
   tab,
 }: {
-  tab: FeedTab;
+  tab: "Friends";
 }) {
   const isFriends = tab === "Friends";
   return (
@@ -344,8 +341,6 @@ export function ReviewsFeed() {
     reviews,
   } = useCinesay();
 
-  const [activeTab, setActiveTab] = useState<FeedTab>("Friends");
-
   const followedIds = useMemo(() => {
     const ids = new Set<string>();
     friends.forEach((f) => {
@@ -363,36 +358,14 @@ export function ReviewsFeed() {
       );
   }, [reviews, followedIds]);
 
-  const myActivity = useMemo(() => {
-    return reviews
-      .filter((r) => r.userId === currentUser.id)
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-  }, [reviews, currentUser.id]);
-
-  const activeFeed = activeTab === "Friends" ? friendActivity : myActivity;
-
   return (
     <div className="space-y-2">
-      {/* 2-chip segmented switcher */}
-      <SegmentedTabs
-        tabs={[
-          { key: "Friends", label: "Friends" },
-          { key: "You", label: "You" },
-        ]}
-        activeKey={activeTab}
-        onChange={(key) => setActiveTab(key as FeedTab)}
-        wrapperClassName="bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07]"
-      />
-
-      {/* Feed */}
+      {/* Feed: friends' reviews/activity only */}
       <div className="px-1">
-        {activeFeed.length === 0 ? (
-          <EmptyState tab={activeTab} />
+        {friendActivity.length === 0 ? (
+          <EmptyState tab="Friends" />
         ) : (
-          activeFeed.map((review) => (
+          friendActivity.map((review) => (
             <ActivityRow
               key={review.id}
               review={review}
