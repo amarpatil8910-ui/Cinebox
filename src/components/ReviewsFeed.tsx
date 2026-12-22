@@ -22,6 +22,7 @@ import {
   getReleaseYear,
   getUserHref,
 } from "@/lib/utils";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { ReviewItem, UserProfile } from "@/types/cinesay";
 
 function formatShortRelativeTime(isoString: string): string {
@@ -376,40 +377,15 @@ export function ReviewsFeed() {
   return (
     <div className="space-y-2">
       {/* 2-chip segmented switcher */}
-      <div className="px-1">
-        <div
-          role="group"
-          aria-label="Activity feed"
-          className="grid grid-cols-2 gap-1 w-full max-w-md bg-[#181A20] p-1 rounded-xl border border-white/[0.07]"
-        >
-          <button
-            type="button"
-            onClick={() => setActiveTab("Friends")}
-            aria-pressed={activeTab === "Friends"}
-            className={cn(
-              "w-full py-2 px-3 rounded-lg text-sm font-semibold text-center transition-colors",
-              activeTab === "Friends"
-                ? "bg-[#F5C518] text-black"
-                : "text-zinc-400 hover:text-white"
-            )}
-          >
-            Friends
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("You")}
-            aria-pressed={activeTab === "You"}
-            className={cn(
-              "w-full py-2 px-3 rounded-lg text-sm font-semibold text-center transition-colors",
-              activeTab === "You"
-                ? "bg-[#F5C518] text-black"
-                : "text-zinc-400 hover:text-white"
-            )}
-          >
-            You
-          </button>
-        </div>
-      </div>
+      <SegmentedTabs
+        tabs={[
+          { key: "Friends", label: "Friends" },
+          { key: "You", label: "You" },
+        ]}
+        activeKey={activeTab}
+        onChange={(key) => setActiveTab(key as FeedTab)}
+        wrapperClassName="bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07]"
+      />
 
       {/* Feed */}
       <div className="px-1">

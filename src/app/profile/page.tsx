@@ -27,6 +27,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { useCinesay } from "@/context/CinesayContext";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
@@ -442,51 +443,48 @@ export default function ProfilePage() {
       </section>
 
       {/* Profile Sub-Tabs: 2-tab balanced row on mobile (Reviews lives in bottom nav) */}
-      <div
-        className={cn(
-          "no-scrollbar mt-4 mb-5 grid w-full grid-cols-2 gap-2 md:mt-6 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1",
-          activeTab === "reviews" && "hidden md:flex"
-        )}
-      >
-        {(
-          [
-            {
-              key: "watchlist",
-              label: "Watchlists & Favourites",
-              icon: Bookmark,
-            },
-            { key: "reviews", label: "Reviews", icon: MessageSquareQuote },
-            { key: "lists", label: "Lists", icon: Layers },
-          ] as const
-        ).map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setActiveTab(key)}
-            className={cn(
-              "inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center text-[11px] font-semibold whitespace-nowrap transition-all md:gap-2 md:px-4 md:text-sm md:font-medium md:shrink-0",
-              key === "reviews" && "hidden md:inline-flex",
-              activeTab === key
-                ? "border border-transparent bg-[#F5C518] text-[#0F1014]"
-                : "border border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"
-            )}
-          >
-            <Icon className="hidden h-4 w-4 shrink-0 md:block" />
-            <span className="truncate">
-              {key === "watchlist" ? (
-                <>
+      <SegmentedTabs
+        tabs={[
+          {
+            key: "watchlist",
+            label: (
+              <>
+                <Bookmark className="hidden h-4 w-4 shrink-0 md:block" />
+                <span className="truncate">
                   <span className="md:hidden">Watchlist &amp; Favs</span>
                   <span className="hidden md:inline">
                     Watchlists &amp; Favourites
                   </span>
-                </>
-              ) : (
-                label
-              )}
-            </span>
-          </button>
-        ))}
-      </div>
+                </span>
+              </>
+            ),
+          },
+          {
+            key: "reviews",
+            label: (
+              <>
+                <MessageSquareQuote className="hidden h-4 w-4 shrink-0 md:block" />
+                <span className="truncate">Reviews</span>
+              </>
+            ),
+          },
+          {
+            key: "lists",
+            label: (
+              <>
+                <Layers className="hidden h-4 w-4 shrink-0 md:block" />
+                <span className="truncate">Lists</span>
+              </>
+            ),
+          },
+        ] as const}
+        activeKey={activeTab}
+        onChange={(key) => setActiveTab(key as ProfileTab)}
+        wrapperClassName={cn(
+          "no-scrollbar mt-4 mb-5 md:mt-6 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1",
+          activeTab === "reviews" && "hidden md:flex"
+        )}
+      />
 
       {/* TAB 1: DIARY */}
       {activeTab === "diary" && (

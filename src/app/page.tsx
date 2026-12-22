@@ -7,6 +7,7 @@ import { useCinesay } from "@/context/CinesayContext";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
 import { UserAvatar } from "@/components/UserAvatar";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { ReviewsFeed } from "@/components/ReviewsFeed";
 import { StoryBar } from "@/components/StoryBar";
 import { cn, getMediaHref, getUserHref } from "@/lib/utils";
@@ -118,40 +119,15 @@ export default function HomePage() {
         <div className="border-b border-white/[0.07] pb-3.5 mb-3.5" />
 
         {/* 2-chip segmented switcher */}
-        <div className="px-1">
-          <div
-            role="group"
-            aria-label="Home feed"
-            className="grid grid-cols-2 gap-1 w-full max-w-md bg-[#181A20] p-1 rounded-xl border border-white/[0.07]"
-          >
-            <button
-              type="button"
-              onClick={() => setActiveTab("Films")}
-              aria-pressed={activeTab === "Films"}
-              className={cn(
-                "w-full py-2 px-3 rounded-lg text-sm font-semibold text-center transition-colors",
-                activeTab === "Films"
-                  ? "bg-[#F5C518] text-black"
-                  : "text-zinc-400 hover:text-white"
-              )}
-            >
-              Films
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("Reviews")}
-              aria-pressed={activeTab === "Reviews"}
-              className={cn(
-                "w-full py-2 px-3 rounded-lg text-sm font-semibold text-center transition-colors",
-                activeTab === "Reviews"
-                  ? "bg-[#F5C518] text-black"
-                  : "text-zinc-400 hover:text-white"
-              )}
-            >
-              Reviews
-            </button>
-          </div>
-        </div>
+        <SegmentedTabs
+          tabs={[
+            { key: "Films", label: "Films" },
+            { key: "Reviews", label: "Reviews" },
+          ]}
+          activeKey={activeTab}
+          onChange={(key) => setActiveTab(key as HomeTab)}
+          wrapperClassName="bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07]"
+        />
 
         {activeTab === "Films" ? (
           <div className="mt-4 space-y-8">
