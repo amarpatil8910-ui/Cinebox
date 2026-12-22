@@ -642,12 +642,22 @@ export default function ProfilePage() {
                   onClick={() =>
                     router.push(`/profile/lists/${list.id}`)
                   }
-                  className="cinesay-card group flex w-full items-center justify-between gap-5 px-4 py-4 text-left transition-colors hover:border-[#F5C518]/40 md:p-5"
+                  className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 hover:border-white/15 transition-colors flex w-full flex-col gap-2.5 text-left"
                 >
-                  <div className="flex min-w-0 items-center gap-5">
-                    {/* Stacked mini poster preview */}
-                    <div className="flex shrink-0 -space-x-4">
-                      {list.movies.slice(0, 3).map((m, idx) => (
+                  {/* Top row: title + film count */}
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-white truncate pr-2">
+                      {list.title}
+                    </h3>
+                    <span className="text-xs text-zinc-400 shrink-0">
+                      {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+
+                  {/* Bottom row: equal-size poster strip + chevron */}
+                  <div className="flex items-center gap-2">
+                    <div className="flex flex-1 gap-1.5 overflow-hidden">
+                      {list.movies.slice(0, 12).map((m) => (
                         <MoviePoster
                           key={`${m.media_type ?? "movie"}-${m.id}`}
                           movieId={m.id}
@@ -656,40 +666,11 @@ export default function ProfilePage() {
                           releaseDate={m.release_date}
                           size="w185"
                           compact
-                          className={cn(
-                            "w-14 h-20 rounded-lg object-cover border-2 border-[#181A20] shadow-md shrink-0",
-                            idx === 0 && "z-30",
-                            idx === 1 && "z-20",
-                            idx === 2 && "z-10"
-                          )}
+                          className="w-12 sm:w-14 aspect-[2/3] rounded-md overflow-hidden shrink-0 border border-white/[0.06]"
                         />
                       ))}
                     </div>
-
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate text-base font-bold leading-snug text-white group-hover:text-[#F5C518] md:text-lg">
-                          {list.title}
-                        </h3>
-                        {list.isRanked && (
-                          <span className="rounded-full bg-[#F5C518]/15 px-2.5 py-0.5 text-xs font-semibold text-[#F5C518]">
-                            Ranked
-                          </span>
-                        )}
-                      </div>
-                      {list.description && (
-                        <p className="mt-0.5 truncate text-base text-zinc-300">
-                          {list.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-zinc-300 group-hover:text-[#F5C518] md:text-sm">
-                    <span>
-                      {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
-                    </span>
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="text-zinc-500 shrink-0 ml-2" />
                   </div>
                 </button>
               ))}
