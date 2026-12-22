@@ -8,7 +8,6 @@ import {
   MessageCircle,
   MoreVertical,
   Pencil,
-  Plus,
   Share2,
   Trash2,
 } from "lucide-react";
@@ -342,7 +341,6 @@ export default function ReviewsPage() {
     currentUser,
     friends,
     reviews,
-    openReviewModal,
   } = useCinesay();
 
   const [activeTab, setActiveTab] = useState<FeedTab>("Friends");
@@ -376,35 +374,7 @@ export default function ReviewsPage() {
   const activeFeed = activeTab === "Friends" ? friendActivity : myActivity;
 
   return (
-    <div className="space-y-3">
-      {/* Header */}
-      <div className="px-1 flex items-center justify-between">
-        <h1 className="text-xl font-bold tracking-tight text-zinc-100">
-          Reviews
-        </h1>
-        <button
-          type="button"
-          onClick={() => openReviewModal(null)}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#F5C518] px-3 py-1.5 text-xs font-bold text-[#0F1014] transition-colors hover:bg-[#e5b714] md:px-3.5 md:py-2 md:text-sm",
-            "hidden md:flex"
-          )}
-        >
-          <Plus className="h-3.5 w-3.5" /> Add Review
-        </button>
-        <button
-          type="button"
-          onClick={() => openReviewModal(null)}
-          className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#F5C518] text-[#0F1014] transition-colors hover:bg-[#e5b714]",
-            "md:hidden"
-          )}
-          aria-label="Add Review"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
-      </div>
-
+    <div className="space-y-2">
       {/* 2-chip segmented switcher */}
       <div className="px-1">
         <div
