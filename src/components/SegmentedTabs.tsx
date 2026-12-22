@@ -13,6 +13,7 @@ interface SegmentedTabsProps {
   activeKey: string;
   onChange: (key: string) => void;
   wrapperClassName?: string;
+  chipClassName?: string;
 }
 
 export function SegmentedTabs({
@@ -20,6 +21,7 @@ export function SegmentedTabs({
   activeKey,
   onChange,
   wrapperClassName,
+  chipClassName,
 }: SegmentedTabsProps) {
   return (
     <div
@@ -35,6 +37,7 @@ export function SegmentedTabs({
           aria-pressed={activeKey === tab.key}
           className={cn(
             "flex h-10 min-w-0 items-center justify-center rounded-full px-2 py-2 text-center text-[11px] font-semibold whitespace-nowrap transition-colors border",
+            chipClassName,
             activeKey === tab.key
               ? "border-transparent bg-[#F5C518] text-[#0F1014]"
               : "border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"

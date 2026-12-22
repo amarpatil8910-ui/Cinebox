@@ -10,7 +10,7 @@ export function StoryBar() {
   const { currentUser, stories, openStoryViewer, openStoryModal } = useCinesay();
 
   return (
-    <section aria-label="24-hour Watching Now stories" className="mb-2.5 py-1.5">
+    <section aria-label="24-hour Watching Now stories" className="pt-2 pb-2.5 border-b border-white/[0.07]">
       <div className="mb-1.5 flex items-center justify-between px-0.5">
         <h2 className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
           Watching Now • 24h
@@ -27,7 +27,7 @@ export function StoryBar() {
           onClick={() => openStoryModal(null)}
           className="group flex w-[72px] shrink-0 flex-col items-center gap-1 md:w-14"
         >
-          <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-[#7C5CFF]/60 bg-[#181A20] p-[2px] transition-transform group-hover:scale-105 md:h-11 md:w-11 md:p-0.5">
+          <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-[#7C5CFF]/60 bg-[#181A20] p-[2px] transition-transform group-hover:scale-105 md:h-11 md:w-11 md:p-0.5">
             <UserAvatar
               src={currentUser.avatarUrl}
               name={currentUser.displayName}
@@ -37,7 +37,7 @@ export function StoryBar() {
               <Plus className="h-3 w-3" strokeWidth={2.75} />
             </span>
           </div>
-          <span className="w-full truncate text-center text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200">
+          <span className="mt-1 w-full truncate text-center text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200">
             Your Story
           </span>
         </button>

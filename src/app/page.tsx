@@ -116,8 +116,6 @@ export default function HomePage() {
         {/* Watching Now (24H) Stories Strip */}
         <StoryBar />
 
-        <div className="border-b border-white/[0.07] pb-3.5 mb-3.5" />
-
         {/* 2-chip segmented switcher */}
         <SegmentedTabs
           tabs={[
@@ -126,11 +124,12 @@ export default function HomePage() {
           ]}
           activeKey={activeTab}
           onChange={(key) => setActiveTab(key as HomeTab)}
-          wrapperClassName="bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07]"
+          wrapperClassName="mx-auto max-w-md bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07]"
+          chipClassName="h-9 py-1.5 px-3 rounded-[10px] text-xs font-semibold"
         />
 
         {activeTab === "Films" ? (
-          <div className="mt-4 space-y-8">
+          <div className="mt-3.5 space-y-4">
             {/* Popular this week */}
             <section>
               <div className="flex items-center justify-between px-1 mb-3">
