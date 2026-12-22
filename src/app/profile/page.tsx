@@ -593,57 +593,45 @@ export default function ProfilePage() {
           ) : listsViewMode === "grid" ? (
             <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
               {lists.map((list) => (
-                  <div
-                    key={list.id}
-                    className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 transition-colors hover:border-white/15"
-                  >
-                    {/* Top row: compact header (title + tiny Ranked badge + film count) */}
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <h3 className="text-sm font-bold text-white truncate">
-                          {list.title}
-                        </h3>
-                        {list.isRanked && (
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400">
-                            Ranked
-                          </span>
-                        )}
-                      </div>
-                      <span className="shrink-0 text-xs font-medium text-zinc-400">
-                        {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
-                      </span>
-                    </div>
-
-                    {/* Bottom row: equal-size poster strip + right arrow */}
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 grid grid-cols-5 sm:grid-cols-6 gap-1.5 overflow-hidden">
-                        {list.movies.slice(0, 6).map((m, i) => (
-                          <Link
-                            key={`${m.media_type ?? "movie"}-${m.id}`}
-                            href={getMediaHref(m)}
-                            className="relative block"
-                          >
-                            <MoviePoster
-                              movieId={m.id}
-                              title={m.title}
-                              posterPath={m.poster_path}
-                              releaseDate={m.release_date}
-                              size="w185"
-                              compact
-                              className="aspect-[2/3] w-full h-full object-cover rounded-md overflow-hidden bg-[#0F1014] border border-white/[0.06]"
-                            />
-                            {list.isRanked && (
-                              <span className="absolute top-1 left-1 flex h-4 w-4 items-center justify-center rounded bg-black/80 text-[10px] font-bold text-[#F5C518]">
-                                {i + 1}
-                              </span>
-                            )}
-                          </Link>
-                        ))}
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0 ml-1" />
-                    </div>
+                <div
+                  key={list.id}
+                  className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 hover:border-white/15 transition-colors"
+                >
+                  {/* Top row: title + film count */}
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <h3 className="text-sm font-bold text-white truncate pr-2">
+                      {list.title}
+                    </h3>
+                    <span className="text-xs text-zinc-400 shrink-0">
+                      {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
+                    </span>
                   </div>
-                ))}
+
+                  {/* Bottom row: equal-size poster strip + chevron */}
+                  <div className="flex items-center gap-2">
+                    <div className="flex flex-1 gap-1.5 overflow-hidden">
+                      {list.movies.slice(0, 12).map((m) => (
+                        <Link
+                          key={`${m.media_type ?? "movie"}-${m.id}`}
+                          href={getMediaHref(m)}
+                          className="shrink-0"
+                        >
+                          <MoviePoster
+                            movieId={m.id}
+                            title={m.title}
+                            posterPath={m.poster_path}
+                            releaseDate={m.release_date}
+                            size="w185"
+                            compact
+                            className="w-12 sm:w-14 aspect-[2/3] rounded-md overflow-hidden shrink-0 border border-white/[0.06]"
+                          />
+                        </Link>
+                      ))}
+                    </div>
+                    <ChevronRight className="text-zinc-500 shrink-0 ml-2" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : (
             <div className="flex flex-col gap-4">
