@@ -1,37 +1,26 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bookmark,
   ChevronRight,
-  Film,
-  Heart,
   Layers,
   LayoutGrid,
   List as ListIcon,
   ListPlus,
   Loader2,
-  MessageCircle,
-  MessageSquareQuote,
-  MoreVertical,
   Pencil,
   Plus,
-  RotateCcw,
   Search,
-  Send,
   Settings,
-  Share2,
   Star,
-  Trash2,
   X,
 } from "lucide-react";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { useCinesay } from "@/context/CinesayContext";
 import { MoviePoster } from "@/components/MoviePoster";
-import { StarRatingDisplay } from "@/components/StarRating";
-import { ReviewCard } from "@/components/ReviewCard";
 import { UserAvatar } from "@/components/UserAvatar";
 import { EditProfileModal } from "@/components/EditProfileModal";
 import { AvatarLightboxModal } from "@/components/AvatarLightboxModal";
@@ -42,9 +31,9 @@ import {
 import { FollowListModal } from "@/components/FollowListModal";
 import { getTrendingAll, searchAllMedia } from "@/lib/tmdb";
 import { MovieSummary } from "@/types/cinesay";
-import { cn, formatRelativeTime, getMediaHref, getReleaseYear } from "@/lib/utils";
+import { cn, getMediaHref, getReleaseYear } from "@/lib/utils";
 
-type ProfileTab = "diary" | "reviews" | "watchlist" | "lists";
+type ProfileTab = "watchlist" | "lists";
 type ViewMode = "grid" | "list";
 
 function ViewModeToggle({
@@ -94,8 +83,6 @@ function ViewModeToggle({
   );
 }
 
-const DIARY_PREVIEW_LIMIT = 5;
-const REVIEWS_PER_PAGE = 10;
 const FAVORITES_PREVIEW_LIMIT = 6;
 const WATCHLIST_PREVIEW_LIMIT = 6;
 const LIST_POSTERS_PREVIEW_LIMIT = 4;
@@ -106,45 +93,24 @@ export default function ProfilePage() {
     currentUser,
     friends,
     followers,
-    settings,
     reviews,
     watchlist,
     favorites,
     lists,
     openCreateListModal,
     openFavoritesModal,
-    openReviewModal,
-    openEditReviewModal,
-    deleteReview,
-    openShareModal,
-    toggleLikeReview,
-    addComment,
     toggleFavorite,
     toggleWatchlist,
   } = useCinesay();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("watchlist");
-  const [reviewsViewMode, setReviewsViewMode] = useState<ViewMode>("list");
-  const [reviewsSearch, setReviewsSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(null);
-  const appliedReviewParamRef = useRef<string | null>(null);
-  const [openCommentReviewId, setOpenCommentReviewId] = useState<string | null>(null);
-  const [openMenuReviewId, setOpenMenuReviewId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
-
-  // Reset to the first page whenever the review search query changes
-  useEffect(() => {
-    queueMicrotask(() => setCurrentPage(1));
-  }, [reviewsSearch]);
   const [listsViewMode, setListsViewMode] = useState<ViewMode>("list");
 
-  // Mobile (<768px) always uses the clean list layout for Reviews and Lists
+  // Mobile (<768px) always uses the clean list layout for Lists
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
     const applyMobileListView = () => {
       if (media.matches) {
-        setReviewsViewMode("list");
         setListsViewMode("list");
       }
     };
@@ -152,9 +118,6 @@ export default function ProfilePage() {
     media.addEventListener("change", applyMobileListView);
     return () => media.removeEventListener("change", applyMobileListView);
   }, []);
-  const [revealedListSpoilers, setRevealedListSpoilers] = useState<
-    Record<string, boolean>
-  >({});
   const [viewAllSection, setViewAllSection] =
     useState<ProfileModalSection>(null);
   const [followModalMode, setFollowModalMode] = useState<
@@ -208,89 +171,10 @@ export default function ProfilePage() {
     [reviews, currentUser.id]
   );
 
-  const previewDiary = useMemo(
-    () => myReviews.slice(0, DIARY_PREVIEW_LIMIT),
-    [myReviews]
-  );
-
-  // Group preview diary logs by Month Year
-  const diaryByMonth = useMemo(() => {
-    const groups: Record<string, typeof previewDiary> = {};
-    for (const rev of previewDiary) {
-      const dateObj = new Date(rev.watchedDate || rev.createdAt);
-      const label = dateObj.toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-      });
-      if (!groups[label]) groups[label] = [];
-      groups[label].push(rev);
-    }
-    return Object.entries(groups);
-  }, [previewDiary]);
-
   const writtenReviews = useMemo(
     () => myReviews.filter((r) => r.reviewText.trim().length > 0),
     [myReviews]
   );
-
-  const filteredReviews = useMemo(() => {
-    const q = reviewsSearch.trim().toLowerCase();
-    if (!q) return writtenReviews;
-    return writtenReviews.filter(
-      (r) =>
-        r.movie.title.toLowerCase().includes(q) ||
-        r.reviewText.toLowerCase().includes(q)
-    );
-  }, [writtenReviews, reviewsSearch]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE)
-  );
-  const safeReviewsPage = Math.min(currentPage, totalPages);
-  const paginatedReviews = filteredReviews.slice(
-    (safeReviewsPage - 1) * 10,
-    safeReviewsPage * 10
-  );
-
-  // Deep link from a shared review in Messages: ?tab=reviews&reviewId=<id>
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tabParam = params.get("tab");
-    if (
-      tabParam === "diary" ||
-      tabParam === "reviews" ||
-      tabParam === "watchlist" ||
-      tabParam === "lists"
-    ) {
-      queueMicrotask(() => setActiveTab(tabParam));
-    }
-    const reviewId = params.get("reviewId");
-    if (!reviewId || appliedReviewParamRef.current === reviewId) return;
-    const idx = writtenReviews.findIndex((r) => r.id === reviewId);
-    if (idx === -1) return;
-    appliedReviewParamRef.current = reviewId;
-    queueMicrotask(() => {
-      setActiveTab("reviews");
-      setCurrentPage(Math.floor(idx / 10) + 1);
-      setHighlightedReviewId(reviewId);
-    });
-  }, [writtenReviews]);
-
-  // Scroll the highlighted review into view, then fade the ring
-  useEffect(() => {
-    if (!highlightedReviewId) return;
-    const scrollTimer = setTimeout(() => {
-      document
-        .getElementById(`review-${highlightedReviewId}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 350);
-    const clearTimer = setTimeout(() => setHighlightedReviewId(null), 3000);
-    return () => {
-      clearTimeout(scrollTimer);
-      clearTimeout(clearTimer);
-    };
-  }, [highlightedReviewId, activeTab, currentPage]);
 
   const previewFavorites = useMemo(
     () => favorites.slice(0, FAVORITES_PREVIEW_LIMIT),
@@ -321,10 +205,7 @@ export default function ProfilePage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
       {/* User Header Card */}
       <section
-        className={cn(
-          "cinesay-card relative mb-4 rounded-xl p-3.5 md:mb-6 md:p-6",
-          activeTab === "reviews" && "hidden md:block"
-        )}
+        className="cinesay-card relative mb-4 rounded-xl p-3.5 md:mb-6 md:p-6"
       >
         <Link
           href="/settings"
@@ -442,7 +323,7 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      {/* Profile Sub-Tabs: 2-tab balanced row on mobile (Reviews lives in bottom nav) */}
+      {/* Profile tabs: Watchlist & Favs | Lists */}
       <SegmentedTabs
         tabs={[
           {
@@ -460,15 +341,6 @@ export default function ProfilePage() {
             ),
           },
           {
-            key: "reviews",
-            label: (
-              <>
-                <MessageSquareQuote className="hidden h-4 w-4 shrink-0 md:block" />
-                <span className="truncate">Reviews</span>
-              </>
-            ),
-          },
-          {
             key: "lists",
             label: (
               <>
@@ -480,522 +352,13 @@ export default function ProfilePage() {
         ] as const}
         activeKey={activeTab}
         onChange={(key) => setActiveTab(key as ProfileTab)}
-        wrapperClassName={cn(
-          "no-scrollbar mt-4 mb-5 md:mt-6 md:mb-6 md:flex md:items-center md:gap-2.5 md:overflow-x-auto md:pb-1",
-          activeTab === "reviews" && "hidden md:flex"
-        )}
+        wrapperClassName="bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07]"
+        chipClassName="rounded-[10px] px-3 py-1.5 text-xs"
       />
 
-      {/* TAB 1: DIARY */}
-      {activeTab === "diary" && (
-        <section className="space-y-4">
-          {myReviews.length > 0 && (
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-                Recent Logs ({previewDiary.length} of {myReviews.length})
-              </span>
-              {myReviews.length > DIARY_PREVIEW_LIMIT && (
-                <button
-                  type="button"
-                  onClick={() => setViewAllSection({ type: "diary" })}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#F5C518] hover:underline md:text-sm"
-                >
-                  View All ({myReviews.length})
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          )}
 
-          {diaryByMonth.length === 0 ? (
-            <div className="rounded-xl border border-white/[0.07] bg-[#181A20] p-10 text-center">
-              <Film className="mx-auto mb-2 h-7 w-7 text-zinc-400" />
-              <p className="text-base font-semibold text-[#F4F4F6]">
-                No films logged yet
-              </p>
-              <button
-                type="button"
-                onClick={() => openReviewModal(null)}
-                className="mt-3 rounded-full bg-[#F5C518] px-4 py-2 text-xs font-bold text-[#0F1014] md:text-sm"
-              >
-                Log your first movie
-              </button>
-            </div>
-          ) : (
-            diaryByMonth.map(([monthLabel, entries]) => (
-              <div key={monthLabel} className="space-y-3">
-                <h2 className="px-1 text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-                  {monthLabel}
-                </h2>
-                <div className="rounded-xl border border-white/[0.07] bg-[#181A20] divide-y divide-white/[0.06] overflow-hidden">
-                  {entries.map((entry) => {
-                    const day = new Date(
-                      entry.watchedDate || entry.createdAt
-                    ).getDate();
-                    return (
-                      <Link
-                        key={entry.id}
-                        href={getMediaHref(entry.movie)}
-                        className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-white/[0.02] md:px-5 md:py-4"
-                      >
-                        <div className="flex min-w-0 items-center gap-4">
-                          <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-[#0F1014] text-sm font-bold text-zinc-100">
-                            {day}
-                          </div>
-                          <MoviePoster
-                            movieId={entry.movie.id}
-                            title={entry.movie.title}
-                            posterPath={entry.movie.poster_path}
-                            releaseDate={entry.movie.release_date}
-                            size="w185"
-                            compact
-                            className="aspect-[2/3] h-auto w-10 shrink-0 rounded-lg"
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate text-base font-bold leading-snug text-white">
-                              {entry.movie.title}
-                            </p>
-                            <div className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
-                              <span>{getReleaseYear(entry.movie.release_date)}</span>
-                              {entry.isRewatch && (
-                                <span className="inline-flex items-center gap-1 text-[#7C5CFF]">
-                                  <RotateCcw className="h-3 w-3" /> Rewatch
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
 
-                        <StarRatingDisplay rating={entry.rating} size="sm" />
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
-          )}
-        </section>
-      )}
 
-      {/* TAB 2: REVIEWS */}
-      {activeTab === "reviews" && (
-        <section className="space-y-4">
-          <div className="px-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-                ALL REVIEWS ({filteredReviews.length})
-              </span>
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="text"
-                  value={reviewsSearch}
-                  onChange={(e) => setReviewsSearch(e.target.value)}
-                  placeholder="Search reviews by title or keyword..."
-                  aria-label="Search reviews"
-                  className="hidden w-56 bg-[#181A20] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:border-[#F5C518] focus:outline-none md:block"
-                />
-                <span className="hidden shrink-0 md:block">
-                  <ViewModeToggle
-                    value={reviewsViewMode}
-                    onChange={setReviewsViewMode}
-                    label="Reviews view mode"
-                  />
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReviewsSearch("");
-                    setCurrentPage(1);
-                    openReviewModal(null);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5C518] text-black text-xs font-semibold whitespace-nowrap shadow-sm transition-colors hover:bg-[#e5b714] md:rounded-xl md:px-3.5 md:py-2"
-                >
-                  + Add Review
-                </button>
-              </div>
-            </div>
-            {/* Mobile-only second row: full-width search (no view toggle on mobile) */}
-            <div className="mt-2.5 flex items-center gap-2 md:hidden">
-              <input
-                type="text"
-                value={reviewsSearch}
-                onChange={(e) => setReviewsSearch(e.target.value)}
-                placeholder="Search reviews by title"
-                aria-label="Search reviews"
-                className="h-10 w-full flex-1 min-w-0 bg-[#181A20] border border-white/10 rounded-xl px-3.5 text-sm text-white focus:border-[#F5C518] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {filteredReviews.length === 0 ? (
-            <div className="cinesay-card p-10 text-center text-sm text-zinc-400">
-              {writtenReviews.length === 0
-                ? "You haven't written any reviews yet."
-                : "No reviews matched your search."}
-            </div>
-          ) : reviewsViewMode === "grid" ? (
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {paginatedReviews.map((rev) => (
-                <ReviewCard
-                  key={rev.id}
-                  review={rev}
-                  onEdit={openEditReviewModal}
-                  id={`review-${rev.id}`}
-                  highlighted={highlightedReviewId === rev.id}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {paginatedReviews.map((rev) => {
-                const blurred =
-                  rev.hasSpoiler &&
-                  settings.defaultSpoilerProtection &&
-                  !revealedListSpoilers[rev.id];
-
-                return (
-                  <article
-                    key={rev.id}
-                    id={`review-${rev.id}`}
-                    className={cn(
-                      "cinesay-card flex items-start gap-3 rounded-xl p-4 transition-colors hover:border-white/15 md:gap-4 md:p-5",
-                      highlightedReviewId === rev.id && "ring-2 ring-[#F5C518]"
-                    )}
-                  >
-                    <Link
-                      href={getMediaHref(rev.movie)}
-                      className="shrink-0"
-                    >
-                      <MoviePoster
-                        movieId={rev.movie.id}
-                        title={rev.movie.title}
-                        posterPath={rev.movie.poster_path}
-                        releaseDate={rev.movie.release_date}
-                        size="w185"
-                        compact
-                        className="aspect-[2/3] h-auto w-14 rounded-md md:w-20 md:rounded-xl"
-                      />
-                    </Link>
-
-                    <div className="min-w-0 flex-1">
-                      {/* Mobile header: title/year + ⋮ menu, stars, timestamp */}
-                      <div className="md:hidden">
-                        <div className="flex items-start justify-between gap-2">
-                          <Link
-                            href={getMediaHref(rev.movie)}
-                            className="min-w-0 flex-1 text-base font-semibold leading-snug text-white"
-                          >
-                            {rev.movie.title}{" "}
-                            <span className="text-xs font-normal whitespace-nowrap text-zinc-400">
-                              ({getReleaseYear(rev.movie.release_date)})
-                            </span>
-                          </Link>
-                          <div className="relative shrink-0">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenMenuReviewId(
-                                  openMenuReviewId === rev.id ? null : rev.id
-                                )
-                              }
-                              aria-label={`More options for ${rev.movie.title}`}
-                              aria-haspopup="menu"
-                              aria-expanded={openMenuReviewId === rev.id}
-                              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
-                            >
-                              <MoreVertical className="h-5 w-5" />
-                            </button>
-                            {openMenuReviewId === rev.id && (
-                              <div
-                                role="menu"
-                                className="absolute top-9 right-0 z-20 w-44 rounded-xl border border-white/10 bg-[#1C1E26] py-1 shadow-xl"
-                              >
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={() => {
-                                    setOpenMenuReviewId(null);
-                                    openEditReviewModal(rev);
-                                  }}
-                                  className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-zinc-200 transition-colors hover:bg-white/10"
-                                >
-                                  <Pencil className="h-4 w-4" /> Edit Review
-                                </button>
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={() => {
-                                    setOpenMenuReviewId(null);
-                                    void deleteReview(rev.id);
-                                  }}
-                                  className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-rose-300 transition-colors hover:bg-white/10"
-                                >
-                                  <Trash2 className="h-4 w-4" /> Delete Review
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        <span className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-[#F5C518]">
-                          <Star className="h-4 w-4 fill-[#F5C518]" />
-                          {rev.rating.toFixed(1)}
-                        </span>
-                        <p className="mt-0.5 text-xs whitespace-nowrap text-zinc-400">
-                          Logged {formatRelativeTime(rev.createdAt)}
-                        </p>
-                      </div>
-
-                      <div className="mb-2 hidden items-center justify-between gap-3 md:flex">
-                        <span className="text-xs text-zinc-400">
-                          Logged {formatRelativeTime(rev.createdAt)}
-                        </span>
-
-                        <div className="flex shrink-0 items-center gap-3 text-xs text-zinc-400">
-                          <button
-                            type="button"
-                            onClick={() => toggleLikeReview(rev.id)}
-                            className={cn(
-                              "inline-flex items-center gap-1 font-medium transition-colors",
-                              rev.isLiked
-                                ? "text-rose-400"
-                                : "text-zinc-400 hover:text-zinc-100"
-                            )}
-                          >
-                            <Heart
-                              className={cn(
-                                "h-3.5 w-3.5",
-                                rev.isLiked && "fill-rose-400"
-                              )}
-                            />
-                            {rev.likesCount}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenCommentReviewId(
-                                openCommentReviewId === rev.id ? null : rev.id
-                              );
-                              setReplyText('');
-                            }}
-                            aria-label={`Toggle comments on ${rev.movie.title}`}
-                            className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            {rev.comments?.length || 0}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openShareModal(rev.movie, rev)}
-                            aria-label={`Share ${rev.movie.title} to chat`}
-                            className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2.5 py-0.5 font-medium text-zinc-400 transition-colors hover:bg-[#7C5CFF]/20 hover:text-[#C4B5FD]"
-                          >
-                            <Share2 className="h-3.5 w-3.5" />
-                            <span className="hidden md:inline">Share</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditReviewModal(rev)}
-                            aria-label={`Edit review of ${rev.movie.title}`}
-                            className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-zinc-300 hover:text-white flex items-center gap-1.5"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="mb-2.5 hidden min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 md:flex">
-                        <Link
-                          href={getMediaHref(rev.movie)}
-                          className="truncate text-base font-bold leading-snug text-white hover:text-[#F5C518]"
-                        >
-                          {rev.movie.title}
-                        </Link>
-                        <span className="text-sm text-zinc-400">
-                          ({getReleaseYear(rev.movie.release_date)})
-                        </span>
-                        <StarRatingDisplay rating={rev.rating} size="sm" showNumeric />
-                      </div>
-
-                      <div className="relative">
-                        <p
-                          onClick={() => {
-                            if (blurred) {
-                              setRevealedListSpoilers((prev) => ({
-                                ...prev,
-                                [rev.id]: true,
-                              }));
-                            }
-                          }}
-                          className={cn(
-                            "mt-2.5 line-clamp-3 text-sm leading-relaxed text-zinc-200 md:mt-0 md:text-[15px] md:leading-[1.65]",
-                            blurred && "cursor-pointer blur-sm select-none"
-                          )}
-                        >
-                          {rev.reviewText}
-                        </p>
-                      </div>
-
-                      {/* Mobile footer actions */}
-                      <div className="mt-3 flex items-center justify-between border-t border-white/10 px-1 pt-2.5 md:hidden">
-                        <button
-                          type="button"
-                          onClick={() => toggleLikeReview(rev.id)}
-                          aria-label={`Like ${rev.movie.title}`}
-                          className={cn(
-                            "inline-flex items-center gap-1.5 text-sm font-medium transition-colors",
-                            rev.isLiked
-                              ? "text-rose-400"
-                              : "text-zinc-400 hover:text-zinc-100"
-                          )}
-                        >
-                          <Heart
-                            className={cn(
-                              "h-4 w-4",
-                              rev.isLiked && "fill-rose-400"
-                            )}
-                          />
-                          {rev.likesCount}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuReviewId(null);
-                            setOpenCommentReviewId(
-                              openCommentReviewId === rev.id ? null : rev.id
-                            );
-                            setReplyText('');
-                          }}
-                          aria-label={`Toggle comments on ${rev.movie.title}`}
-                          className="inline-flex items-center gap-1.5 text-sm text-zinc-400 transition-colors hover:text-white"
-                        >
-                          <MessageCircle className="h-4 w-4" />
-                          {rev.comments?.length || 0}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openShareModal(rev.movie, rev)}
-                          aria-label={`Share ${rev.movie.title} to chat`}
-                          className="inline-flex items-center justify-center rounded-full p-1.5 text-zinc-400 transition-colors hover:bg-[#7C5CFF]/20 hover:text-[#C4B5FD]"
-                        >
-                          <Share2 className="h-4 w-4" />
-                        </button>
-                      </div>
-
-                      {openCommentReviewId === rev.id && (
-                        <div className="mt-3 space-y-2.5 border-t border-white/[0.06] pt-3">
-                          {(rev.comments?.length ?? 0) === 0 ? (
-                            <p className="text-xs text-zinc-300 md:text-sm">
-                              No replies yet. Start the discussion.
-                            </p>
-                          ) : (
-                            rev.comments.map((c) => (
-                              <div
-                                key={c.id}
-                                className="flex items-start gap-2.5 rounded-xl bg-[#0F1014]/70 p-3"
-                              >
-                                <UserAvatar
-                                  src={c.userAvatar}
-                                  name={c.userName}
-                                  size="xs"
-                                  className="shrink-0"
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs font-semibold text-zinc-100 md:text-sm">
-                                      {c.userName}
-                                    </span>
-                                    <span className="text-xs text-zinc-400">
-                                      {formatRelativeTime(c.createdAt)}
-                                    </span>
-                                  </div>
-                                  <p className="mt-0.5 text-sm leading-relaxed text-zinc-200">
-                                    {c.text}
-                                  </p>
-                                </div>
-                              </div>
-                            ))
-                          )}
-
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              if (!replyText.trim()) return;
-                              addComment(rev.id, replyText);
-                              setReplyText('');
-                            }}
-                            className="flex gap-2"
-                          >
-                            <input
-                              type="text"
-                              value={replyText}
-                              onChange={(e) => setReplyText(e.target.value)}
-                              placeholder="Write a reply..."
-                              aria-label="Write a reply"
-                              className="flex-1 rounded-xl border border-white/10 bg-[#0F1014] px-3.5 py-2 text-sm text-white placeholder-zinc-400 focus:border-[#F5C518]/60 focus:outline-none"
-                            />
-                            <button
-                              type="submit"
-                              disabled={!replyText.trim()}
-                              aria-label="Send reply"
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5C518] text-[#0F1014] disabled:opacity-40"
-                            >
-                              <Send className="h-4 w-4" />
-                            </button>
-                          </form>
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-
-          {filteredReviews.length > 0 && (
-            <div className="flex items-center justify-center gap-2 pt-4">
-              <button
-                type="button"
-                disabled={safeReviewsPage <= 1}
-                onClick={() =>
-                  setCurrentPage((p) => Math.max(1, p - 1))
-                }
-                className="h-8 rounded-lg border border-white/10 bg-[#181A20] px-3 text-xs font-semibold text-zinc-300 transition-colors hover:text-white disabled:opacity-40 md:text-sm"
-              >
-                Previous
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <button
-                    key={page}
-                    type="button"
-                    onClick={() => setCurrentPage(page)}
-                    aria-current={page === safeReviewsPage ? "page" : undefined}
-                    className={cn(
-                      "h-8 min-w-8 rounded-lg border px-2.5 text-xs font-semibold transition-colors md:text-sm",
-                      page === safeReviewsPage
-                        ? "border-[#F5C518] bg-[#F5C518] text-black"
-                        : "border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"
-                    )}
-                  >
-                    {page}
-                  </button>
-                )
-              )}
-              <button
-                type="button"
-                disabled={safeReviewsPage >= totalPages}
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                className="h-8 rounded-lg border border-white/10 bg-[#181A20] px-3 text-xs font-semibold text-zinc-300 transition-colors hover:text-white disabled:opacity-40 md:text-sm"
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </section>
-      )}
 
       {/* TAB 3: WATCHLISTS & FAVOURITES */}
       {activeTab === "watchlist" && (
