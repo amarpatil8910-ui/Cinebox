@@ -2,12 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlignLeft, ChevronRight, Heart } from "lucide-react";
+import { AlignLeft, Bell, ChevronRight, Heart, MessageCircle } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ReviewsFeed } from "@/components/ReviewsFeed";
+import { StoryBar } from "@/components/StoryBar";
 import { cn, getMediaHref, getUserHref } from "@/lib/utils";
 import { getTrendingAll } from "@/lib/tmdb";
 import { MovieSummary } from "@/types/cinesay";
@@ -15,7 +16,15 @@ import { MovieSummary } from "@/types/cinesay";
 type HomeTab = "Films" | "Reviews";
 
 export default function HomePage() {
-  const { currentUser, friends, reviews } = useCinesay();
+  const {
+    currentUser,
+    friends,
+    reviews,
+    unreadNotificationsCount,
+    openNotificationsDrawer,
+    totalUnreadMessages,
+    incomingRequests,
+  } = useCinesay();
   const [activeTab, setActiveTab] = useState<HomeTab>("Films");
   const [popularMovies, setPopularMovies] = useState<MovieSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,16 +59,66 @@ export default function HomePage() {
       );
   }, [reviews, followedIds]);
 
+  const socialBadgeCount = totalUnreadMessages + incomingRequests.length;
+
   return (
     <div className="min-h-screen bg-[#0F1014]">
       <div className="px-4 py-3">
-        {/* Centered brand header */}
-        <div className="flex flex-col items-center gap-2">
-          <h1 className="text-lg font-bold text-white tracking-tight">
-            Cinesay
-          </h1>
+        {/* Top Brand Header */}
+        <header className="mb-2 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 group">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/app-icon.png"
+              alt="Cinesay"
+              className="h-8 w-8 shrink-0 object-contain transition-transform group-hover:scale-105"
+            />
+            <div>
+              <span className="text-lg font-bold tracking-tight text-white">
+                Cinesay
+              </span>
+              <p className="text-[11px] font-medium leading-tight text-zinc-400">
+                Social Film Diary
+              </p>
+            </div>
+          </Link>
 
-          {/* 2-chip segmented switcher */}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={openNotificationsDrawer}
+              aria-label="Open notifications and follow requests"
+              className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#181A20] text-zinc-300 transition-colors hover:border-[#F5C518]/60 hover:text-[#F5C518]"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#F5C518] px-1 text-[10px] font-extrabold text-[#0F1014] shadow-[0_0_10px_rgba(245,197,24,0.45)] ring-2 ring-[#0F1014]">
+                  {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+                </span>
+              )}
+            </button>
+            <Link
+              href="/social"
+              aria-label="Open Social and messages"
+              className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#181A20] text-zinc-300 transition-colors hover:border-[#7C5CFF]/60 hover:text-[#C4B5FD]"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {socialBadgeCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#7C5CFF] px-1 text-[10px] font-extrabold text-white shadow-[0_0_10px_rgba(124,92,255,0.5)] ring-2 ring-[#0F1014]">
+                  {socialBadgeCount > 9 ? "9+" : socialBadgeCount}
+                </span>
+              )}
+            </Link>
+          </div>
+        </header>
+
+        {/* Watching Now (24H) Stories Strip */}
+        <StoryBar />
+
+        <div className="border-b border-white/[0.07] pb-3.5 mb-3.5" />
+
+        {/* 2-chip segmented switcher */}
+        <div className="px-1">
           <div
             role="group"
             aria-label="Home feed"
