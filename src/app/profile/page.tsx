@@ -85,7 +85,6 @@ function ViewModeToggle({
 
 const FAVORITES_PREVIEW_LIMIT = 6;
 const WATCHLIST_PREVIEW_LIMIT = 6;
-const LIST_POSTERS_PREVIEW_LIMIT = 4;
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -593,53 +592,36 @@ export default function ProfilePage() {
             </div>
           ) : listsViewMode === "grid" ? (
             <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {lists.map((list) => {
-                const extraCount = Math.max(
-                  0,
-                  list.movies.length - LIST_POSTERS_PREVIEW_LIMIT
-                );
-                return (
+              {lists.map((list) => (
                   <div
                     key={list.id}
-                    className="cinesay-card flex flex-col justify-between p-4 transition-colors hover:border-white/15 md:p-5"
+                    className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 transition-colors hover:border-white/15"
                   >
-                    <div className="mb-3.5 flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-base font-bold leading-snug text-white">
-                            {list.title}
-                          </h3>
-                          {list.isRanked && (
-                            <span className="rounded-full bg-[#F5C518]/15 px-2.5 py-0.5 text-xs font-semibold text-[#F5C518]">
-                              Ranked
-                            </span>
-                          )}
-                        </div>
-                        {list.description && (
-                          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-400">
-                            {list.description}
-                          </p>
+                    {/* Top row: compact header (title + tiny Ranked badge + film count) */}
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <h3 className="text-sm font-bold text-white truncate">
+                          {list.title}
+                        </h3>
+                        {list.isRanked && (
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400">
+                            Ranked
+                          </span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          router.push(`/profile/lists/${list.id}`)
-                        }
-                        className="shrink-0 rounded-full border border-white/10 bg-[#0F1014] px-3 py-1 text-xs font-semibold text-zinc-300 hover:border-[#F5C518]/50 hover:text-[#F5C518]"
-                      >
+                      <span className="shrink-0 text-xs font-medium text-zinc-400">
                         {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
-                      </button>
+                      </span>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-5">
-                      {list.movies
-                        .slice(0, LIST_POSTERS_PREVIEW_LIMIT)
-                        .map((m, i) => (
+                    {/* Bottom row: equal-size poster strip + right arrow */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 grid grid-cols-5 sm:grid-cols-6 gap-1.5 overflow-hidden">
+                        {list.movies.slice(0, 6).map((m, i) => (
                           <Link
                             key={`${m.media_type ?? "movie"}-${m.id}`}
                             href={getMediaHref(m)}
-                            className="relative block group"
+                            className="relative block"
                           >
                             <MoviePoster
                               movieId={m.id}
@@ -648,43 +630,20 @@ export default function ProfilePage() {
                               releaseDate={m.release_date}
                               size="w185"
                               compact
-                              className="aspect-[2/3] w-full transition-transform group-hover:scale-[1.03]"
+                              className="aspect-[2/3] w-full h-full object-cover rounded-md overflow-hidden bg-[#0F1014] border border-white/[0.06]"
                             />
                             {list.isRanked && (
-                              <span className="absolute top-1 left-1 flex h-5 w-5 items-center justify-center rounded-md bg-black/80 text-xs font-bold text-[#F5C518]">
+                              <span className="absolute top-1 left-1 flex h-4 w-4 items-center justify-center rounded bg-black/80 text-[10px] font-bold text-[#F5C518]">
                                 {i + 1}
                               </span>
                             )}
                           </Link>
                         ))}
-                      {extraCount > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            router.push(`/profile/lists/${list.id}`)
-                          }
-                          className="flex aspect-[2/3] flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-[#0F1014]/80 text-sm font-bold text-[#F5C518] hover:border-[#F5C518]/50"
-                        >
-                          +{extraCount}
-                          <span className="text-xs font-medium text-zinc-400">
-                            more
-                          </span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            router.push(`/profile/lists/${list.id}`)
-                          }
-                          className="hidden aspect-[2/3] flex-col items-center justify-center rounded-xl border border-white/[0.06] bg-[#0F1014]/50 text-xs font-semibold text-zinc-400 hover:border-[#F5C518]/40 hover:text-[#F5C518] sm:flex"
-                        >
-                          Open
-                        </button>
-                      )}
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0 ml-1" />
                     </div>
                   </div>
-                );
-              })}
+                ))}
             </div>
           ) : (
             <div className="flex flex-col gap-4">
