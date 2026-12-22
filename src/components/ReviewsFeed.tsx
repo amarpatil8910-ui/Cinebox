@@ -126,6 +126,7 @@ function ReviewRow({
   const { toggleLikeReview, openShareModal } = useCinesay();
   const isOwn = review.userId === currentUser.id;
   const author = isOwn ? currentUser : review.user;
+  const authorLabel = isOwn ? "You" : author.displayName;
   const actionLabel = review.isRewatch ? "rewatched & reviewed" : "reviewed";
 
   return (
@@ -151,7 +152,7 @@ function ReviewRow({
                   href={getUserHref(author.username, currentUser.username)}
                   className="hover:text-[#F5C518]"
                 >
-                  {author.displayName}
+                  {authorLabel}
                 </Link>{" "}
               </span>
               {actionLabel}
@@ -248,6 +249,8 @@ function QuickActionRow({
   currentUser: UserProfile;
 }) {
   const author = review.userId === currentUser.id ? currentUser : review.user;
+  const isOwn = review.userId === currentUser.id;
+  const authorLabel = isOwn ? "You" : author.displayName;
   const actionLabel = review.isRewatch ? "rewatched" : "watched";
 
   return (
@@ -272,7 +275,7 @@ function QuickActionRow({
                 href={getUserHref(author.username, currentUser.username)}
                 className="hover:text-[#F5C518]"
               >
-                {author.displayName}
+                {authorLabel}
               </Link>
             </span>{" "}
             {actionLabel} and rated{" "}
@@ -372,7 +375,21 @@ export function ReviewsFeed({ showSwitcher = false }: { showSwitcher?: boolean }
       );
   }, [reviews, currentUser.id]);
 
-  const activeFeed = activeTab === "Friends" ? friendActivity : myActivity;
+  // /reviews "Friends" tab merges followed-friend activity with the current
+  // user's own activity, newest-first. Home stays friends-only (showSwitcher off).
+  const friendsAndOwn = useMemo(() => {
+    return [...friendActivity, ...myActivity].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [friendActivity, myActivity]);
+
+  const activeFeed =
+    !showSwitcher
+      ? friendActivity
+      : activeTab === "Friends"
+        ? friendsAndOwn
+        : myActivity;
 
   return (
     <div className="space-y-2">
