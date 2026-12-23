@@ -38,7 +38,6 @@ function CreateListModalBody({
 }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [isRanked, setIsRanked] = useState(true);
   const [movies, setMovies] = useState<MovieSummary[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -56,7 +55,7 @@ function CreateListModalBody({
     e.preventDefault();
     if (!title.trim() || movies.length === 0) return;
     setSubmitting(true);
-    await onCreate({ title, description, isRanked, movies });
+    await onCreate({ title, description, isRanked: false, movies });
     setSubmitting(false);
     onClose();
   };
@@ -122,39 +121,17 @@ function CreateListModalBody({
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#0F1014]/70 px-3.5 py-2.5">
-            <span className="text-xs font-medium text-[#F4F4F6] md:text-sm">
-              Numbered / Ranked List
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsRanked((p) => !p)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                isRanked
-                  ? "bg-[#F5C518] text-[#0F1014]"
-                  : "bg-white/10 text-zinc-400"
-              }`}
-            >
-              {isRanked ? "Ranked" : "Unranked"}
-            </button>
-          </div>
-
           {movies.length > 0 && (
             <div className="space-y-1.5">
               <span className="text-xs font-semibold text-zinc-300 md:text-sm">
                 Selected Films ({movies.length})
               </span>
               <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
-                {movies.map((m, idx) => (
+                {movies.map((m) => (
                   <div
                     key={m.id}
                     className="flex items-center gap-2.5 rounded-xl bg-[#0F1014] p-2.5"
                   >
-                    {isRanked && (
-                      <span className="w-5 text-center text-xs font-bold text-[#F5C518]">
-                        {idx + 1}
-                      </span>
-                    )}
                     <MoviePoster
                       movieId={m.id}
                       title={m.title}

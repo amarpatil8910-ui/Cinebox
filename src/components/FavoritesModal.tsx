@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
 import {
   GripVertical,
   Heart,
@@ -29,10 +29,22 @@ export function FavoritesModal() {
   // Local draft so remove/reorder/add only persist on Save
   const [selectedFavorites, setSelectedFavorites] =
     useState<MovieSummary[]>(favorites);
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const dragControls = useDragControls();
   const [favSearch, setFavSearch] = useState("");
   const [favResults, setFavResults] = useState<MovieSummary[]>([]);
   const [favSearchLoading, setFavSearchLoading] = useState(false);
+
+  const favoriteKey = (m: MovieSummary) =>
+    `${m.media_type ?? "movie"}-${m.id}`;
+
+  const handleReorder = (newKeys: string[]) => {
+    const byKey = new Map(selectedFavorites.map((f) => [favoriteKey(f), f]));
+    const reordered = newKeys
+      .map((k) => byKey.get(k))
+      .filter((m): m is MovieSummary => Boolean(m));
+    setSelectedFavorites(reordered);
+  };
 
   useEffect(() => {
     if (isFavoritesModalOpen) {
@@ -93,17 +105,6 @@ export function FavoritesModal() {
           )
       )
     );
-  };
-
-  const moveFavorite = (from: number, to: number) => {
-    if (from === null || from === to || to < 0) return;
-    setSelectedFavorites((prev) => {
-      if (to < 0 || to >= prev.length) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(from, 1);
-      next.splice(to, 0, moved);
-      return next;
-    });
   };
 
   const handleSave = async () => {
@@ -251,78 +252,86 @@ export function FavoritesModal() {
                   No favorites selected yet. Search above to add your top picks!
                 </p>
               ) : (
-                <div className="space-y-2.5">
-                  {selectedFavorites.map((fav, idx) => (
-                    <div
-                      key={`${fav.media_type ?? "movie"}-${fav.id}`}
-                      draggable
-                      onDragStart={() => setDraggedIndex(idx)}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        if (draggedIndex !== null) moveFavorite(draggedIndex, idx);
-                        setDraggedIndex(null);
-                      }}
-                      onDragEnd={() => setDraggedIndex(null)}
-                      className={cn(
-                        "flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#0F1014]/80 p-3 transition-opacity",
-                        draggedIndex === idx && "border-[#F5C518]/50 opacity-50"
-                      )}
-                    >
-                      <span
-                        className="shrink-0 cursor-grab text-zinc-500 active:cursor-grabbing"
-                        aria-hidden="true"
+                <Reorder.Group
+                  axis="y"
+                  values={selectedFavorites.map(favoriteKey)}
+                  onReorder={handleReorder}
+                  className="space-y-2.5"
+                >
+                  {selectedFavorites.map((fav, idx) => {
+                    const key = favoriteKey(fav);
+                    const isDragging = draggingKey === key;
+                    return (
+                      <Reorder.Item
+                        key={key}
+                        value={key}
+                        dragListener={false}
+                        onDragStart={() => setDraggingKey(key)}
+                        onDragEnd={() => setDraggingKey(null)}
+                        whileDrag={{ scale: 1.02 }}
+                        className={cn(
+                          "flex items-center gap-3 rounded-2xl border bg-[#0F1014]/80 p-3 transition-colors",
+                          isDragging
+                            ? "z-50 border-[#F5C518]/60 bg-[#1F222A] shadow-lg"
+                            : "border-white/[0.06]"
+                        )}
                       >
-                        <GripVertical className="h-5 w-5" />
-                      </span>
-                      <span className="w-5 shrink-0 text-center text-sm font-bold text-[#F5C518]">
-                        {idx + 1}
-                      </span>
-                      <MoviePoster
-                        movieId={fav.id}
-                        title={fav.title}
-                        posterPath={fav.poster_path}
-                        releaseDate={fav.release_date}
-                        size="w185"
-                        compact
-                        className="h-14 w-10 shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold leading-snug text-white">
-                          {fav.title}
-                        </p>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-                          <span
-                            className={cn(
-                              "rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase",
-                              fav.media_type === "tv"
-                                ? "bg-[#7C5CFF]/25 text-[#C4B5FD]"
-                                : "bg-white/10 text-zinc-300"
-                            )}
-                          >
-                            {fav.media_type === "tv" ? "TV" : "MOVIE"}
-                          </span>
-                          <span>{getReleaseYear(fav.release_date)}</span>
-                          {fav.vote_average > 0 && (
-                            <span className="inline-flex items-center gap-0.5 text-[#F5C518]">
-                              <Star className="h-3 w-3 fill-[#F5C518]" />
-                              {fav.vote_average.toFixed(1)}
+                        <span
+                          onPointerDown={(e) => dragControls.start(e)}
+                          className="touch-none cursor-grab text-zinc-500 active:cursor-grabbing"
+                          aria-hidden="true"
+                        >
+                          <GripVertical className="h-5 w-5" />
+                        </span>
+                        <span className="w-5 shrink-0 text-center text-sm font-bold text-[#F5C518]">
+                          {idx + 1}
+                        </span>
+                        <MoviePoster
+                          movieId={fav.id}
+                          title={fav.title}
+                          posterPath={fav.poster_path}
+                          releaseDate={fav.release_date}
+                          size="w185"
+                          compact
+                          className="h-14 w-10 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold leading-snug text-white">
+                            {fav.title}
+                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                            <span
+                              className={cn(
+                                "rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase",
+                                fav.media_type === "tv"
+                                  ? "bg-[#7C5CFF]/25 text-[#C4B5FD]"
+                                  : "bg-white/10 text-zinc-300"
+                              )}
+                            >
+                              {fav.media_type === "tv" ? "TV" : "MOVIE"}
                             </span>
-                          )}
+                            <span>{getReleaseYear(fav.release_date)}</span>
+                            {fav.vote_average > 0 && (
+                              <span className="inline-flex items-center gap-0.5 text-[#F5C518]">
+                                <Star className="h-3 w-3 fill-[#F5C518]" />
+                                {fav.vote_average.toFixed(1)}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFavorite(fav)}
-                        aria-label={`Remove ${fav.title} from favorites`}
-                        className="p-2 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFavorite(fav)}
+                          aria-label={`Remove ${fav.title} from favorites`}
+                          className="p-2 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </Reorder.Item>
+                    );
+                  })}
+                </Reorder.Group>
               )}
             </div>
 
