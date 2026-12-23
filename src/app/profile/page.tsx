@@ -597,38 +597,38 @@ export default function ProfilePage() {
                   key={list.id}
                   className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 hover:border-white/15 transition-colors"
                 >
-                  {/* Top row: title + film count */}
+                  {/* Top row: title left, film count + chevron right */}
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <h3 className="text-sm font-bold text-white truncate pr-2">
                       {list.title}
                     </h3>
-                    <span className="text-xs text-zinc-400 shrink-0">
-                      {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
-                    </span>
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-400 shrink-0">
+                      <span>
+                        {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
+                      </span>
+                      <ChevronRight className="h-4 w-4" />
+                    </div>
                   </div>
 
-                  {/* Bottom row: equal-size poster strip + chevron */}
-                  <div className="flex items-center gap-2">
-                    <div className="flex flex-1 gap-1.5 overflow-hidden">
-                      {list.movies.slice(0, 12).map((m) => (
-                        <Link
-                          key={`${m.media_type ?? "movie"}-${m.id}`}
-                          href={getMediaHref(m)}
-                          className="shrink-0"
-                        >
-                          <MoviePoster
-                            movieId={m.id}
-                            title={m.title}
-                            posterPath={m.poster_path}
-                            releaseDate={m.release_date}
-                            size="w185"
-                            compact
-                            className="w-12 sm:w-14 aspect-[2/3] rounded-md overflow-hidden shrink-0 border border-white/[0.06]"
-                          />
-                        </Link>
-                      ))}
-                    </div>
-                    <ChevronRight className="text-zinc-500 shrink-0 ml-2" />
+                  {/* Bottom row: poster strip only (no chevron) */}
+                  <div className="flex items-center gap-1.5 overflow-hidden w-full">
+                    {list.movies.slice(0, 12).map((m) => (
+                      <Link
+                        key={`${m.media_type ?? "movie"}-${m.id}`}
+                        href={getMediaHref(m)}
+                        className="shrink-0"
+                      >
+                        <MoviePoster
+                          movieId={m.id}
+                          title={m.title}
+                          posterPath={m.poster_path}
+                          releaseDate={m.release_date}
+                          size="w185"
+                          compact
+                          className="w-12 sm:w-14 aspect-[2/3] rounded-md overflow-hidden shrink-0 border border-white/[0.06]"
+                        />
+                      </Link>
+                    ))}
                   </div>
                 </div>
               ))}
@@ -644,33 +644,33 @@ export default function ProfilePage() {
                   }
                   className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 hover:border-white/15 transition-colors flex w-full flex-col gap-2.5 text-left"
                 >
-                  {/* Top row: title + film count */}
+                  {/* Top row: title left, film count + chevron right */}
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-white truncate pr-2">
                       {list.title}
                     </h3>
-                    <span className="text-xs text-zinc-400 shrink-0">
-                      {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
-                    </span>
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-400 shrink-0">
+                      <span>
+                        {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
+                      </span>
+                      <ChevronRight className="h-4 w-4" />
+                    </div>
                   </div>
 
-                  {/* Bottom row: equal-size poster strip + chevron */}
-                  <div className="flex items-center gap-2">
-                    <div className="flex flex-1 gap-1.5 overflow-hidden">
-                      {list.movies.slice(0, 12).map((m) => (
-                        <MoviePoster
-                          key={`${m.media_type ?? "movie"}-${m.id}`}
-                          movieId={m.id}
-                          title={m.title}
-                          posterPath={m.poster_path}
-                          releaseDate={m.release_date}
-                          size="w185"
-                          compact
-                          className="w-12 sm:w-14 aspect-[2/3] rounded-md overflow-hidden shrink-0 border border-white/[0.06]"
-                        />
-                      ))}
-                    </div>
-                    <ChevronRight className="text-zinc-500 shrink-0 ml-2" />
+                  {/* Bottom row: poster strip only (no chevron) */}
+                  <div className="flex items-center gap-1.5 overflow-hidden w-full">
+                    {list.movies.slice(0, 12).map((m) => (
+                      <MoviePoster
+                        key={`${m.media_type ?? "movie"}-${m.id}`}
+                        movieId={m.id}
+                        title={m.title}
+                        posterPath={m.poster_path}
+                        releaseDate={m.release_date}
+                        size="w185"
+                        compact
+                        className="w-12 sm:w-14 aspect-[2/3] rounded-md overflow-hidden shrink-0 border border-white/[0.06]"
+                      />
+                    ))}
                   </div>
                 </button>
               ))}
