@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Loader2, Search, Star, X } from "lucide-react";
+import { Loader2, Plus, Search, Star, X, Check } from "lucide-react";
 import { MovieSummary } from "@/types/cinesay";
 import { getTrendingAll, MediaFilter, searchAllMedia } from "@/lib/tmdb";
 import { cn, getReleaseYear } from "@/lib/utils";
@@ -11,6 +11,8 @@ interface MovieSearchPickerProps {
   onSelect: (movie: MovieSummary) => void;
   placeholder?: string;
   autoFocus?: boolean;
+  isSelected?: (movie: MovieSummary) => boolean;
+  onToggle?: (movie: MovieSummary) => void;
 }
 
 const MEDIA_FILTERS: Array<{ key: MediaFilter; label: string }> = [
@@ -23,6 +25,8 @@ export function MovieSearchPicker({
   onSelect,
   placeholder = "Search global movies & TV series (Hollywood, Bollywood, Korean, anime...)",
   autoFocus = false,
+  isSelected,
+  onToggle,
 }: MovieSearchPickerProps) {
   const [query, setQuery] = useState("");
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
@@ -104,13 +108,12 @@ export function MovieSearchPicker({
         ) : (
           results.map((item) => {
             const isSeries = item.media_type === "tv";
-            return (
-              <button
-                key={`${item.media_type ?? "movie"}-${item.id}`}
-                type="button"
-                onClick={() => onSelect(item)}
-                className="flex w-full items-center gap-3 rounded-xl border border-transparent bg-[#0F1014]/60 p-2.5 text-left transition-colors hover:border-white/10 hover:bg-[#0F1014]"
-              >
+            const key = `${item.media_type ?? "movie"}-${item.id}`;
+            const selected = isSelected?.(item) ?? false;
+            const rowClass =
+              "flex w-full items-center gap-3 rounded-xl border border-transparent bg-[#0F1014]/60 p-2.5 transition-colors hover:border-white/10 hover:bg-[#0F1014]";
+            const content = (
+              <>
                 <MoviePoster
                   movieId={item.id}
                   title={item.title}
@@ -146,6 +149,44 @@ export function MovieSearchPicker({
                     )}
                   </div>
                 </div>
+                {onToggle && isSelected && (
+                  <button
+                    type="button"
+                    onClick={() => onToggle(item)}
+                    className={cn(
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors",
+                      selected
+                        ? "border-transparent bg-[#F5C518] text-black hover:bg-[#ffd234]"
+                        : "border-[#F5C518]/30 bg-[#F5C518]/15 text-[#F5C518] hover:bg-[#F5C518]/25"
+                    )}
+                    aria-label={selected ? "Remove from list" : "Add to list"}
+                  >
+                    {selected ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                  </button>
+                )}
+              </>
+            );
+
+            if (onToggle) {
+              return (
+                <div key={key} className={rowClass}>
+                  {content}
+                </div>
+              );
+            }
+
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onSelect(item)}
+                className={`${rowClass} text-left`}
+              >
+                {content}
               </button>
             );
           })

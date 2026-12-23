@@ -2,12 +2,10 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ListPlus, Trash2, X } from "lucide-react";
+import { ListPlus, X } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
 import { MovieSummary } from "@/types/cinesay";
 import { MovieSearchPicker } from "@/components/MovieSearchPicker";
-import { MoviePoster } from "@/components/MoviePoster";
-import { getReleaseYear } from "@/lib/utils";
 
 export function CreateListModal() {
   const { isCreateListOpen, closeCreateListModal, createList } = useCinesay();
@@ -47,9 +45,16 @@ function CreateListModalBody({
     );
   };
 
-  const handleRemoveMovie = (id: number) => {
-    setMovies((prev) => prev.filter((m) => m.id !== id));
+  const handleToggleMovie = (movie: MovieSummary) => {
+    setMovies((prev) =>
+      prev.some((m) => m.id === movie.id)
+        ? prev.filter((m) => m.id !== movie.id)
+        : [...prev, movie]
+    );
   };
+
+  const isMovieSelected = (movie: MovieSummary) =>
+    movies.some((m) => m.id === movie.id);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,54 +126,14 @@ function CreateListModalBody({
             />
           </div>
 
-          {movies.length > 0 && (
-            <div className="space-y-1.5">
-              <span className="text-xs font-semibold text-zinc-300 md:text-sm">
-                Selected Films ({movies.length})
-              </span>
-              <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
-                {movies.map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex items-center gap-2.5 rounded-xl bg-[#0F1014] p-2.5"
-                  >
-                    <MoviePoster
-                      movieId={m.id}
-                      title={m.title}
-                      posterPath={m.poster_path}
-                      releaseDate={m.release_date}
-                      size="w185"
-                      compact
-                      className="h-10 w-7 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-white">
-                        {m.title}
-                      </p>
-                      <p className="text-xs text-zinc-400">
-                        {getReleaseYear(m.release_date)}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveMovie(m.id)}
-                      className="p-1 text-zinc-400 hover:text-rose-400"
-                      aria-label={`Remove ${m.title}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           <div>
             <span className="mb-2 block text-xs font-semibold text-zinc-300 md:text-sm">
               Add Films to List
             </span>
             <MovieSearchPicker
               onSelect={handleAddMovie}
+              onToggle={handleToggleMovie}
+              isSelected={isMovieSelected}
               placeholder="Search TMDB to add films..."
             />
           </div>
@@ -180,7 +145,9 @@ function CreateListModalBody({
           >
             {submitting
               ? "Publishing List..."
-              : `Create List (${movies.length} films)`}
+              : movies.length > 0
+              ? `Create List (${movies.length} film${movies.length !== 1 ? "s" : ""})`
+              : "Create List"}
           </button>
         </form>
       </motion.div>
