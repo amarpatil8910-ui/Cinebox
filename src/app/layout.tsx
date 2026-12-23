@@ -29,7 +29,11 @@ const websiteJsonLd = {
 };
 
 export const metadata: Metadata = {
-  title: "Cinesay — Social Film Diary, Reviews & Watchlist",
+  title: {
+    default: "Cinesay — Social Film Diary, Reviews & Watchlist",
+    template: "%s | Cinesay",
+  },
+  applicationName: "Cinesay",
   description:
     "Track movies and TV shows you watch, share honest reviews with friends, and organize your personal watchlist on Cinesay.",
   keywords: [
@@ -45,7 +49,14 @@ export const metadata: Metadata = {
       "Track movies, share reviews with friends, and build your watchlist.",
     siteName: "Cinesay",
     type: "website",
-    images: [{ url: "/logo.png" }],
+    images: [
+      {
+        url: "/logo.png",
+        width: 512,
+        height: 512,
+        alt: "Cinesay Logo",
+      },
+    ],
   },
   robots: {
     index: true,
@@ -53,9 +64,9 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   icons: {
-    icon: [{ url: "/logo.png", sizes: "512x512", type: "image/png" }],
-    shortcut: "/logo.png",
-    apple: [{ url: "/logo.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/logo.png", type: "image/png" }],
+    shortcut: [{ url: "/logo.png" }],
+    apple: [{ url: "/logo.png" }],
   },
   appleWebApp: {
     capable: true,
