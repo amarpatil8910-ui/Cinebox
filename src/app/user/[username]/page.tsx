@@ -342,12 +342,6 @@ export default function FriendProfilePage({
     return [];
   }, [remoteData, localFriend]);
 
-  const friendWatchlist = useMemo(() => {
-    if (remoteData) return remoteData.watchlist;
-    if (!localFriend) return [];
-    return [];
-  }, [remoteData, localFriend]);
-
   const friendLists = useMemo(() => {
     if (remoteData) return remoteData.lists;
     if (!localFriend) return [];
@@ -364,6 +358,16 @@ export default function FriendProfilePage({
           new Date(b.watchedDate).getTime() - new Date(a.watchedDate).getTime()
       );
   }, [remoteData, localFriend, reviews]);
+
+  const friendWatchlist = useMemo(() => {
+    const byMovie = new Map<number, ReviewItem>();
+    for (const r of friendReviews) {
+      if (!byMovie.has(r.movie.id)) {
+        byMovie.set(r.movie.id, r);
+      }
+    }
+    return [...byMovie.values()].map((r) => r.movie);
+  }, [friendReviews]);
 
   const myTitleIds = useMemo(
     () => [
@@ -849,11 +853,11 @@ export default function FriendProfilePage({
             )}
           </div>
 
-          {/* THEIR PERSONAL WATCHLIST (6-card preview row) */}
+          {/* THEIR RECENT WATCHES (6-card preview row) */}
           <div>
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-                Their Personal Watchlist ({friendWatchlist.length})
+                Their Recent Watches ({friendWatchlist.length})
               </h2>
               {friendWatchlist.length > WATCHLIST_PREVIEW_LIMIT && (
                 <button
@@ -869,7 +873,7 @@ export default function FriendProfilePage({
 
             {friendWatchlist.length === 0 ? (
               <div className="rounded-xl border border-white/[0.07] bg-[#181A20] p-8 text-center text-sm text-zinc-400">
-                Their watchlist is empty.
+                Their recent watches are empty.
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">

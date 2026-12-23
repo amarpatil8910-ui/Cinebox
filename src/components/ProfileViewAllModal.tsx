@@ -186,7 +186,7 @@ export function ProfileViewAllModal({
     section.type === "favorites"
       ? `All Favorites (${favorites.length})`
       : section.type === "watchlist"
-      ? `Personal Watchlist (${watchlist.length})`
+      ? `Recent Watches (${watchlist.length})`
       : section.type === "lists"
       ? section.focusListId
         ? filteredLists[0]?.title || "List Details"

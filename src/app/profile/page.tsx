@@ -29,7 +29,7 @@ import {
 } from "@/components/ProfileViewAllModal";
 import { FollowListModal } from "@/components/FollowListModal";
 import { getTrendingAll, searchAllMedia } from "@/lib/tmdb";
-import { MovieSummary } from "@/types/cinesay";
+import { MovieSummary, ReviewItem } from "@/types/cinesay";
 import { cn, getMediaHref, getReleaseYear } from "@/lib/utils";
 
 type ProfileTab = "watchlist" | "lists";
@@ -183,9 +183,25 @@ function ProfilePageContent() {
     [favorites]
   );
 
+  // Recent Watches: user's logged/rated films, deduplicated by movie ID,
+  // most recently logged/rated first.
+  const recentWatches = useMemo(() => {
+    const ownReviews = reviews.filter(
+      (r) => r.userId === currentUser.id
+    );
+    const byMovie = new Map<number, ReviewItem>();
+    for (const r of ownReviews) {
+      const key = r.movie.id;
+      if (!byMovie.has(key)) {
+        byMovie.set(key, r);
+      }
+    }
+    return [...byMovie.values()].map((r) => r.movie);
+  }, [reviews, currentUser.id]);
+
   const previewWatchlist = useMemo(
-    () => watchlist.slice(0, WATCHLIST_PREVIEW_LIMIT),
-    [watchlist]
+    () => recentWatches.slice(0, WATCHLIST_PREVIEW_LIMIT),
+    [recentWatches]
   );
 
   // In-watchlist titles first in the Add to Watchlist modal (stable sort)
@@ -464,34 +480,27 @@ function ProfilePageContent() {
             </div>
           </div>
 
-          {/* 2. Personal Watchlist */}
+          {/* 2. Recent Watches */}
           <div className="border-t border-white/10 pt-5 pb-2.5 md:py-6">
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-                Personal Watchlist ({watchlist.length})
+                Recent Watches ({recentWatches.length})
               </h2>
               <div className="flex items-center gap-3">
-                {watchlist.length > 4 && (
+                {recentWatches.length > 4 && (
                   <Link
                     href="/profile/watchlist"
                     className="inline-flex items-center gap-0.5 text-xs font-semibold text-zinc-400 hover:text-[#F4F4F6] md:text-sm"
                   >
-                    View All ({watchlist.length})
+                    View All ({recentWatches.length})
                     <ChevronRight className="h-4 w-4" />
                   </Link>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setIsWatchlistModalOpen(true)}
-                  className="text-xs font-semibold text-[#F5C518] hover:underline md:text-sm"
-                >
-                  + Add films
-                </button>
               </div>
             </div>
-            {watchlist.length === 0 ? (
+            {recentWatches.length === 0 ? (
               <div className="cinesay-card p-8 text-center text-sm text-zinc-400">
-                Your watchlist is empty.
+                No recent watches yet.
               </div>
             ) : (
               <div className="grid grid-cols-4 gap-1.5 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
@@ -687,7 +696,7 @@ onClick={() =>
         section={viewAllSection}
         onClose={() => setViewAllSection(null)}
         favorites={favorites}
-        watchlist={watchlist}
+        watchlist={recentWatches}
         lists={lists}
         diaryEntries={myReviews}
         writtenReviews={writtenReviews}

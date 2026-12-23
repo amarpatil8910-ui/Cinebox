@@ -8,14 +8,14 @@ import { MoviePoster } from "@/components/MoviePoster";
 import { useCinesay } from "@/context/CinesayContext";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 import { getMediaHref } from "@/lib/utils";
-import { MovieSummary } from "@/types/cinesay";
+import { MovieSummary, ReviewItem } from "@/types/cinesay";
 
 type ListType = "favorites" | "watchlist";
 
 function ProfilePosterListPageInner({ type }: { type: ListType }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { currentUser, favorites, watchlist, openFavoritesModal } = useCinesay();
+  const { currentUser, favorites, watchlist, reviews, openFavoritesModal } = useCinesay();
 
   const usernameParam = searchParams.get("username")?.trim() || null;
   const isOwn =
@@ -72,12 +72,30 @@ function ProfilePosterListPageInner({ type }: { type: ListType }) {
     };
   }, [isOwn, usernameParam, type]);
 
-  const ownItems = type === "favorites" ? favorites : watchlist;
+  // Recent Watches: user's logged/rated films, deduplicated by movie ID,
+  // most recently logged/rated first.
+  const recentWatches = React.useMemo(() => {
+    const byMovie = new Map<number, ReviewItem>();
+    for (const r of reviews) {
+      if (r.userId === currentUser.id && !byMovie.has(r.movie.id)) {
+        byMovie.set(r.movie.id, r);
+      }
+    }
+    return [...byMovie.values()].map((r) => r.movie);
+  }, [reviews, currentUser.id]);
+
+  const ownItems =
+    type === "favorites"
+      ? favorites
+      : type === "watchlist"
+      ? recentWatches
+      : watchlist;
+
   const items = isOwn ? ownItems : remoteItems ?? [];
   const title =
     type === "favorites"
       ? `Favorites (${items.length})`
-      : `Personal Watchlist (${items.length})`;
+      : `Recent Watches (${items.length})`;
 
   const handleBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -117,12 +135,7 @@ function ProfilePosterListPageInner({ type }: { type: ListType }) {
                 + Edit Favorites
               </button>
             ) : (
-              <Link
-                href="/explore"
-                className="rounded-full bg-[#F5C518] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-[#0F1014] shadow-sm transition-colors hover:bg-[#ffd234] md:text-sm"
-              >
-                + Add films
-              </Link>
+              <span className="w-[72px] md:w-[96px]" aria-hidden="true" />
             )
           ) : (
             <span className="w-[72px] md:w-[96px]" aria-hidden="true" />
@@ -135,7 +148,7 @@ function ProfilePosterListPageInner({ type }: { type: ListType }) {
           <div className="cinesay-card p-8 text-center text-sm text-zinc-400">
             {type === "favorites"
               ? "No favorites yet."
-              : "This watchlist is empty."}
+              : "No recent watches yet."}
           </div>
         ) : (
           <div className="grid grid-cols-4 gap-2 sm:gap-3 md:gap-4">
