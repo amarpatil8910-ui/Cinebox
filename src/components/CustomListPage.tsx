@@ -100,11 +100,7 @@ export function CustomListPage() {
   const isOwn = !!ownList || remoteIsOwn;
 
   const handleBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/profile?tab=lists");
-    }
+    router.push("/profile?tab=lists");
   };
 
   const filmKey = useCallback(

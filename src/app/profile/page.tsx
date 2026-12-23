@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Bookmark,
   ChevronRight,
@@ -85,7 +85,7 @@ function ViewModeToggle({
 const FAVORITES_PREVIEW_LIMIT = 6;
 const WATCHLIST_PREVIEW_LIMIT = 6;
 
-export default function ProfilePage() {
+function ProfilePageContent() {
   const router = useRouter();
   const {
     currentUser,
@@ -101,7 +101,11 @@ export default function ProfilePage() {
     toggleWatchlist,
   } = useCinesay();
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>("watchlist");
+  const searchParams = useSearchParams();
+  const urlTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState<ProfileTab>(
+    urlTab === "lists" ? "lists" : "watchlist"
+  );
   const [listsViewMode, setListsViewMode] = useState<ViewMode>("list");
 
   // Mobile (<768px) always uses the clean list layout for Lists
@@ -638,10 +642,10 @@ export default function ProfilePage() {
                 <button
                   key={list.id}
                   type="button"
-                  onClick={() =>
-                    router.push(`/profile/lists/${list.id}`)
-                  }
-                  className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 hover:border-white/15 transition-colors flex w-full flex-col gap-2.5 text-left"
+onClick={() =>
+  router.push(`/profile/lists/${list.id}`)
+}
+                   className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 hover:border-white/15 transition-colors flex w-full flex-col gap-2.5 text-left"
                 >
                   {/* Top row: title left, film count + chevron right */}
                   <div className="flex items-center justify-between w-full gap-2 mb-3">
@@ -826,7 +830,15 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
-      )}
-    </div>
-  );
-}
+       )}
+     </div>
+   );
+ }
+
+export default function ProfilePage() {
+   return (
+     <Suspense fallback={<div className="min-h-screen bg-[#0F1014]" />}>
+       <ProfilePageContent />
+     </Suspense>
+   );
+ }
