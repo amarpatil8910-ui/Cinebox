@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, Plus, Search, Star, X, Check } from "lucide-react";
 import { MovieSummary } from "@/types/cinesay";
 import { getTrendingAll, MediaFilter, searchAllMedia } from "@/lib/tmdb";
@@ -13,6 +13,7 @@ interface MovieSearchPickerProps {
   autoFocus?: boolean;
   isSelected?: (movie: MovieSummary) => boolean;
   onToggle?: (movie: MovieSummary) => void;
+  selectedFilms?: MovieSummary[];
 }
 
 const MEDIA_FILTERS: Array<{ key: MediaFilter; label: string }> = [
@@ -27,6 +28,7 @@ export function MovieSearchPicker({
   autoFocus = false,
   isSelected,
   onToggle,
+  selectedFilms,
 }: MovieSearchPickerProps) {
   const [query, setQuery] = useState("");
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
@@ -51,6 +53,19 @@ export function MovieSearchPicker({
       clearTimeout(timer);
     };
   }, [query, mediaFilter]);
+
+  // When the search is empty and a selectedFilms list is provided, pin the
+  // selected films at the top (in add order) above the trending suggestions.
+  const displayResults = useMemo(() => {
+    if (query.trim()) return results; // live search results
+    if (selectedFilms && selectedFilms.length > 0) {
+      const trending = results.filter(
+        (r) => !selectedFilms.some((s) => s.id === r.id)
+      );
+      return [...selectedFilms, ...trending];
+    }
+    return results;
+  }, [query, results, selectedFilms]);
 
   return (
     <div className="space-y-3">
@@ -96,17 +111,17 @@ export function MovieSearchPicker({
       </div>
 
       <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
-        {loading ? (
+        {loading && displayResults.length === 0 ? (
           <div className="flex items-center justify-center py-8 text-sm text-zinc-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#F5C518]" />
             Searching global movies &amp; series...
           </div>
-        ) : results.length === 0 ? (
+        ) : displayResults.length === 0 ? (
           <p className="py-6 text-center text-sm text-zinc-400">
             No titles matched &ldquo;{query}&rdquo;.
           </p>
         ) : (
-          results.map((item) => {
+          displayResults.map((item) => {
             const isSeries = item.media_type === "tv";
             const key = `${item.media_type ?? "movie"}-${item.id}`;
             const selected = isSelected?.(item) ?? false;

@@ -134,6 +134,7 @@ function CreateListModalBody({
               onSelect={handleAddMovie}
               onToggle={handleToggleMovie}
               isSelected={isMovieSelected}
+              selectedFilms={movies}
               placeholder="Search TMDB to add films..."
             />
           </div>
