@@ -57,7 +57,7 @@ export function DesktopSidebar() {
         <Link href="/" className="flex items-center gap-2.5 px-1.5 group">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/app-icon.png"
+            src="/logo.png"
             alt="Cinesay"
             className="h-9 w-9 shrink-0 object-contain transition-transform group-hover:scale-105"
           />

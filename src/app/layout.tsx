@@ -45,6 +45,7 @@ export const metadata: Metadata = {
       "Track movies, share reviews with friends, and build your watchlist.",
     siteName: "Cinesay",
     type: "website",
+    images: [{ url: "/logo.png" }],
   },
   robots: {
     index: true,
@@ -52,12 +53,9 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   icons: {
-    icon: [
-      { url: "/icon.png", sizes: "512x512", type: "image/png" },
-      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
-    ],
-    shortcut: "/favicon.ico",
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/logo.png", sizes: "512x512", type: "image/png" }],
+    shortcut: "/logo.png",
+    apple: [{ url: "/logo.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,

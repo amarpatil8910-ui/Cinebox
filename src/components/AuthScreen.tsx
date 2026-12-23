@@ -166,7 +166,7 @@ export function AuthScreen({ initialMode }: { initialMode: AuthMode }) {
           <div className="flex flex-col items-center gap-2 text-center md:mb-10 md:flex-row md:gap-3 md:text-left lg:mb-14">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/app-icon.png"
+              src="/logo.png"
               alt="Cinesay"
               className="h-11 w-11 shrink-0 rounded-xl object-contain shadow-lg ring-1 ring-white/10"
             />

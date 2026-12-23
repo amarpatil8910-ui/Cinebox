@@ -70,7 +70,7 @@ export default function HomePage() {
           <Link href="/" className="flex items-center gap-2 group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/app-icon.png"
+              src="/logo.png"
               alt="Cinesay"
               className="h-8 w-8 shrink-0 object-contain transition-transform group-hover:scale-105"
             />

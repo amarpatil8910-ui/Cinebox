@@ -30,7 +30,7 @@ export function ProfileSetupScreen() {
         <div className="mb-6 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/app-icon.png"
+            src="/logo.png"
             alt="Cinesay"
             className="h-11 w-11 shrink-0 rounded-xl object-contain shadow-lg ring-1 ring-white/10"
           />
