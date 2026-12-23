@@ -133,6 +133,7 @@ interface CinesayContextValue {
   markStoryViewed: (storyId: string) => void;
   createList: (input: NewListInput) => Promise<void>;
   updateListMovies: (listId: string, movies: MovieSummary[]) => Promise<void>;
+  updateListTitle: (listId: string, title: string) => Promise<void>;
   incomingRequests: IncomingFollowRequest[];
   getFollowStatus: (userId: string) => FollowStatus;
   canMessageUser: (userId: string) => boolean;
@@ -1491,6 +1492,20 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
     [supabaseUserEmail]
   );
 
+  const updateListTitle = useCallback(
+    async (listId: string, title: string) => {
+      setLists((prev) =>
+        prev.map((l) => (l.id === listId ? { ...l, title } : l))
+      );
+
+      const supabase = getSupabaseBrowserClient();
+      if (supabase && supabaseUserEmail) {
+        await supabase.from("custom_lists").update({ title }).eq("id", listId);
+      }
+    },
+    [supabaseUserEmail]
+  );
+
   const ensureUnlockedConversation = useCallback((acceptedFriend: UserProfile) => {
     setConversations((prev) => {
       const normalizedFriend: UserProfile = {
@@ -2505,6 +2520,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
     markStoryViewed,
     createList,
     updateListMovies,
+    updateListTitle,
     incomingRequests,
     getFollowStatus,
     canMessageUser,

@@ -597,11 +597,11 @@ export default function ProfilePage() {
                   className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 hover:border-white/15 transition-colors"
                 >
                   {/* Top row: title left, film count + chevron right */}
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <h3 className="text-sm font-bold text-white truncate pr-2">
+                  <div className="flex items-center justify-between w-full gap-2 mb-3">
+                    <h3 className="text-base font-bold text-white truncate">
                       {list.title}
                     </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-400 shrink-0">
+                    <div className="flex items-center gap-1.5 text-sm text-zinc-400 shrink-0 ml-auto">
                       <span>
                         {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
                       </span>
@@ -644,11 +644,11 @@ export default function ProfilePage() {
                   className="bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 hover:border-white/15 transition-colors flex w-full flex-col gap-2.5 text-left"
                 >
                   {/* Top row: title left, film count + chevron right */}
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-white truncate pr-2">
+                  <div className="flex items-center justify-between w-full gap-2 mb-3">
+                    <h3 className="text-base font-bold text-white truncate">
                       {list.title}
                     </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-400 shrink-0">
+                    <div className="flex items-center gap-1.5 text-sm text-zinc-400 shrink-0 ml-auto">
                       <span>
                         {list.movies.length} film{list.movies.length !== 1 ? "s" : ""}
                       </span>

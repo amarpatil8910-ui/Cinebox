@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil, X } from "lucide-react";
 import { MoviePoster } from "@/components/MoviePoster";
 import { useCinesay } from "@/context/CinesayContext";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
@@ -14,12 +14,14 @@ export function CustomListPage() {
   const router = useRouter();
   const params = useParams<{ listId: string }>();
   const listId = params?.listId ? decodeURIComponent(params.listId) : "";
-  const { currentUser, lists } = useCinesay();
+  const { currentUser, lists, updateListMovies, updateListTitle } = useCinesay();
 
   const ownList = lists.find((l) => l.id === listId) ?? null;
 
   const [remoteList, setRemoteList] = useState<MovieList | null>(null);
   const [remoteChecked, setRemoteChecked] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingTitle, setEditingTitle] = useState("");
   const [remoteIsOwn, setRemoteIsOwn] = useState(false);
 
   // Fallback for shared/other users' lists: load the row from Supabase.
@@ -95,6 +97,51 @@ export function CustomListPage() {
     }
   };
 
+  const startEditing = () => {
+    if (!list) return;
+    setEditingTitle(list.title);
+    setIsEditing(true);
+  };
+
+  const cancelEditing = () => {
+    setIsEditing(false);
+    setEditingTitle("");
+  };
+
+  const saveEditing = async () => {
+    if (!list) return;
+    const trimmed = editingTitle.trim();
+    if (trimmed && trimmed !== list.title) {
+      if (ownList) {
+        await updateListTitle(list.id, trimmed);
+      } else {
+        setRemoteList((prev) => (prev ? { ...prev, title: trimmed } : prev));
+        const supabase = getSupabaseBrowserClient();
+        if (supabase) {
+          await supabase.from("custom_lists").update({ title: trimmed }).eq("id", list.id);
+        }
+      }
+    }
+    setIsEditing(false);
+    setEditingTitle("");
+  };
+
+  const removeFilm = async (item: MovieSummary) => {
+    if (!list) return;
+    const next = list.movies.filter(
+      (m) => !(m.id === item.id && m.media_type === item.media_type)
+    );
+    if (ownList) {
+      await updateListMovies(list.id, next);
+    } else {
+      setRemoteList((prev) => (prev ? { ...prev, movies: next } : prev));
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        await supabase.from("custom_lists").update({ movies: next }).eq("id", list.id);
+      }
+    }
+  };
+
   if (!list && !remoteChecked) {
     return <div className="min-h-screen bg-[#0F1014]" />;
   }
@@ -106,24 +153,62 @@ export function CustomListPage() {
       {/* Sticky top navigation header */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0F1014]/95 backdrop-blur-md">
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3 md:px-6">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#181A20] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:text-white md:text-sm"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back
-          </button>
-          <h1 className="truncate text-center text-base font-bold text-zinc-100 md:text-lg">
-            {title}
-          </h1>
-          {isOwn && list ? (
-            <Link
-              href="/explore"
+          {isEditing ? (
+            <button
+              type="button"
+              onClick={cancelEditing}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#181A20] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:text-white md:text-sm"
+            >
+              Cancel
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#181A20] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:text-white md:text-sm"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
+          )}
+          {isEditing ? (
+            <input
+              type="text"
+              value={editingTitle}
+              onChange={(e) => setEditingTitle(e.target.value)}
+              className="truncate rounded-md bg-transparent text-center text-base font-bold text-zinc-100 outline-none focus:ring-1 focus:ring-[#F5C518] md:text-lg"
+              autoFocus
+            />
+          ) : (
+            <h1 className="truncate text-center text-base font-bold text-zinc-100 md:text-lg">
+              {title}
+            </h1>
+          )}
+          {isEditing ? (
+            <button
+              type="button"
+              onClick={saveEditing}
               className="rounded-full bg-[#F5C518] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-[#0F1014] shadow-sm transition-colors hover:bg-[#ffd234] md:text-sm"
             >
-              + Add films
-            </Link>
+              Done
+            </button>
+          ) : isOwn && list ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={startEditing}
+                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#181A20] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:text-white md:text-sm"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit
+              </button>
+              <Link
+                href="/explore"
+                className="rounded-full bg-[#F5C518] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-[#0F1014] shadow-sm transition-colors hover:bg-[#ffd234] md:text-sm"
+              >
+                + Add films
+              </Link>
+            </div>
           ) : (
             <span className="w-[72px] md:w-[96px]" aria-hidden="true" />
           )}
@@ -156,20 +241,44 @@ export function CustomListPage() {
             )}
             <div className="grid grid-cols-4 gap-2 sm:gap-3 md:gap-4">
               {list.movies.map((item) => (
-                <Link
-                  key={`${item.media_type ?? "movie"}-${item.id}`}
-                  href={getMediaHref(item)}
-                  className="block"
-                >
-                  <MoviePoster
-                    movieId={item.id}
-                    title={item.title}
-                    posterPath={item.poster_path}
-                    releaseDate={item.release_date}
-                    size="w500"
-                    className="aspect-[2/3] w-full rounded-md border border-white/10 bg-[#181A20]"
-                  />
-                </Link>
+                <div key={`${item.media_type ?? "movie"}-${item.id}`} className="relative">
+                  {isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => removeFilm(item)}
+                      className="absolute -right-1.5 -top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow-md transition-colors hover:bg-red-600"
+                      aria-label="Remove film"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  {isEditing ? (
+                    <div className="block">
+                      <MoviePoster
+                        movieId={item.id}
+                        title={item.title}
+                        posterPath={item.poster_path}
+                        releaseDate={item.release_date}
+                        size="w500"
+                        className="aspect-[2/3] w-full rounded-md border border-white/10 bg-[#181A20]"
+                      />
+                    </div>
+                  ) : (
+                    <Link
+                      href={getMediaHref(item)}
+                      className="block"
+                    >
+                      <MoviePoster
+                        movieId={item.id}
+                        title={item.title}
+                        posterPath={item.poster_path}
+                        releaseDate={item.release_date}
+                        size="w500"
+                        className="aspect-[2/3] w-full rounded-md border border-white/10 bg-[#181A20]"
+                      />
+                    </Link>
+                  )}
+                </div>
               ))}
             </div>
           </>
