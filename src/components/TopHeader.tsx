@@ -10,10 +10,12 @@ export function TopHeader({
   subtitle,
   rightAction,
   hideSyncPill = false,
+  hideBranding = false,
 }: {
   subtitle?: string;
   rightAction?: React.ReactNode;
   hideSyncPill?: boolean;
+  hideBranding?: boolean;
 }) {
   const {
     isLiveSupabase,
@@ -29,24 +31,28 @@ export function TopHeader({
 
   return (
     <header className="mb-2 flex items-center justify-between gap-2 py-2 md:hidden">
-      <Link href="/" className="flex items-center gap-2 group">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/logo.png"
-          alt="Cinesay"
-          className="h-8 w-8 shrink-0 object-contain transition-transform group-hover:scale-105"
-        />
-        <div>
-          <span className="text-xl font-bold tracking-tight text-zinc-100">
-            Cinesay
-          </span>
-          {subtitle && (
-            <p className="text-[11px] font-medium leading-tight text-zinc-400">
-              {subtitle}
-            </p>
-          )}
-        </div>
-      </Link>
+      {!hideBranding ? (
+        <Link href="/" className="flex items-center gap-2 group">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Cinesay"
+            className="h-8 w-8 shrink-0 object-contain transition-transform group-hover:scale-105"
+          />
+          <div>
+            <span className="text-xl font-bold tracking-tight text-zinc-100">
+              Cinesay
+            </span>
+            {subtitle && (
+              <p className="text-[11px] font-medium leading-tight text-zinc-400">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </Link>
+      ) : (
+        <div className="flex items-center gap-2" />
+      )}
 
       <div className="flex shrink-0 items-center gap-2">
         <button

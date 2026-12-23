@@ -2,20 +2,21 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Film,
-  Search,
-  Star,
-  X,
-} from "lucide-react";
+import { Film, Search, Star, Users, X } from "lucide-react";
 import { MoviePoster } from "@/components/MoviePoster";
+import { UserAvatar } from "@/components/UserAvatar";
+import { FollowActionButton } from "@/components/FollowActionButton";
+import { useCinesay } from "@/context/CinesayContext";
 import {
   discoverRegionalMovies,
   MediaFilter,
   searchAllMedia,
 } from "@/lib/tmdb";
-import { MovieSummary } from "@/types/cinesay";
-import { cn, getMediaHref, getReleaseYear } from "@/lib/utils";
+import {
+  MovieSummary,
+  UserProfile,
+} from "@/types/cinesay";
+import { cn, getMediaHref, getReleaseYear, getUserHref } from "@/lib/utils";
 
 type MediaTypeFilter = "all" | "movies" | "tv";
 type CategoryFilter =
@@ -52,10 +53,12 @@ const CATEGORY_FILTERS: Array<{
 ];
 
 export default function ExplorePage() {
+  const { currentUser, searchUsers, getFollowStatus, toggleFollowFriend } = useCinesay();
   const [query, setQuery] = useState("");
   const [mediaType, setMediaType] = useState<MediaTypeFilter>("all");
   const [category, setCategory] = useState<CategoryFilter>("global");
   const [items, setItems] = useState<MovieSummary[]>([]);
+  const [userResults, setUserResults] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
 
   const activeMedia =
@@ -85,11 +88,19 @@ export default function ExplorePage() {
       }
     }, 300);
 
+    // Combined Friends/User search (debounced) on the same query.
+    const userTimer = setTimeout(async () => {
+      if (activeRequest) {
+        setUserResults(query.trim() ? await searchUsers(query) : []);
+      }
+    }, 300);
+
     return () => {
       activeRequest = false;
       clearTimeout(timer);
+      clearTimeout(userTimer);
     };
-  }, [query, mediaType, category]);
+  }, [query, mediaType, category, searchUsers]);
 
   return (
     <div className="pt-3 md:pt-0">
@@ -172,6 +183,62 @@ export default function ExplorePage() {
 
       {/* Results Grid */}
       <section className="mb-8">
+        {query.trim() && userResults.length > 0 && (
+          <div className="mb-4">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                <Users className="h-3.5 w-3.5 text-[#7C5CFF]" />
+                People / Friends
+              </h2>
+              <span className="text-xs text-zinc-400">
+                {userResults.length} {userResults.length === 1 ? "match" : "matches"}
+              </span>
+            </div>
+            <div className="space-y-2">
+              {userResults.map((person) => {
+                const status = getFollowStatus(person.id);
+                return (
+                  <div
+                    key={person.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#181A20] p-3"
+                  >
+                    <Link
+                      href={getUserHref(person.username, currentUser.username)}
+                      className="group flex min-w-0 flex-1 items-center gap-3"
+                    >
+                      <UserAvatar
+                        src={person.avatarUrl}
+                        name={person.displayName}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-sm font-bold text-white group-hover:text-[#F5C518]">
+                            {person.displayName}
+                          </span>
+                          {typeof person.tasteMatch === "number" && (
+                            <span className="rounded-full bg-[#7C5CFF]/20 px-2 py-0.5 text-xs font-semibold text-[#C4B5FD]">
+                              {person.tasteMatch}%
+                            </span>
+                          )}
+                        </div>
+                        <p className="truncate text-xs text-zinc-300">
+                          @{person.username}
+                        </p>
+                      </div>
+                    </Link>
+                    <FollowActionButton
+                      status={status}
+                      size="sm"
+                      onClick={() => void toggleFollowFriend(person.id)}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="mb-2.5 hidden items-center justify-between md:flex">
           <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
             {query.trim() ? `Results for "${query.trim()}"` : headingLabel}

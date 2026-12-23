@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
   Heart,
   MessageSquare,
-  Search,
   Sparkles,
   UserCheck,
   Users,
@@ -37,34 +35,9 @@ export function NotificationsDrawer() {
     declineIncomingRequest,
     getFollowStatus,
     toggleFollowFriend,
-    searchUsers,
   } = useCinesay();
 
-  const [friendSearch, setFriendSearch] = useState("");
-  const [searchedPeople, setSearchedPeople] = useState<
-    Awaited<ReturnType<typeof searchUsers>> | null
-  >(null);
-
-  // Live Supabase profiles search (debounced) by name / @username;
-  // falls back to the already-loaded people list when the query is empty.
-  useEffect(() => {
-    const q = friendSearch.trim();
-    if (!q) {
-      queueMicrotask(() => setSearchedPeople(null));
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      const results = await searchUsers(q);
-      if (!cancelled) setSearchedPeople(results);
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [friendSearch, searchUsers]);
-
-  const filteredPeople = searchedPeople ?? friends;
+  const filteredPeople = friends;
 
   return (
     <AnimatePresence>
@@ -343,30 +316,9 @@ export function NotificationsDrawer() {
                   </h3>
                 </div>
 
-                <div className="relative mb-3">
-                  <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-300" />
-                  <input
-                    type="text"
-                    value={friendSearch}
-                    onChange={(e) => setFriendSearch(e.target.value)}
-                    placeholder="Search users by name or @username..."
-                    className="w-full rounded-xl border border-white/10 bg-[#0F1014] py-2.5 pr-9 pl-10 text-sm text-white placeholder-zinc-400 focus:border-[#7C5CFF] focus:outline-none"
-                  />
-                  {friendSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setFriendSearch("")}
-                      aria-label="Clear user search"
-                      className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-300 hover:text-white"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-
                 {filteredPeople.length === 0 ? (
                   <p className="rounded-2xl border border-white/[0.06] bg-[#0F1014]/70 p-4 text-center text-sm text-zinc-300">
-                    No Cinesay members matched &ldquo;{friendSearch}&rdquo;.
+                    No Cinesay members suggested.
                   </p>
                 ) : (
                   <div className="space-y-2.5">

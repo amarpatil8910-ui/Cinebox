@@ -84,7 +84,6 @@ function SocialPageContent() {
   const [clearedDeepLink, setClearedDeepLink] = useState(false);
   const activeFriendId =
     selectedFriendId ?? (clearedDeepLink ? null : initialDeepLinkedFriendId);
-  const [searchQuery, setSearchQuery] = useState("");
   const [peopleQuery, setPeopleQuery] = useState("");
   const [peopleResults, setPeopleResults] = useState<UserProfile[] | null>(null);
   const [messageText, setMessageText] = useState("");
@@ -155,16 +154,6 @@ function SocialPageContent() {
     setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
   };
 
-  const filteredConversations = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter(
-      (c) =>
-        c.friend.displayName.toLowerCase().includes(q) ||
-        c.friend.username.toLowerCase().includes(q)
-    );
-  }, [conversations, searchQuery]);
-
   // Live people search (debounced 300ms) against public.profiles
   useEffect(() => {
     const q = peopleQuery.trim();
@@ -197,29 +186,20 @@ function SocialPageContent() {
 
   const peopleToShow = peopleResults ?? suggestedPeople;
 
+  // Requested/pending users belong only in Notifications — never in the
+  // Messages / Chat screen's Find Friends or Messages lists.
+  const visiblePeople = useMemo(
+    () =>
+      peopleToShow.filter(
+        (person) =>
+          !incomingRequests.some((r) => r.user.id === person.id)
+      ),
+    [peopleToShow, incomingRequests]
+  );
+
   // Helper to render the Conversations list pane
   const renderConversationListPane = (selectedId: string | null) => (
     <div className="flex h-full flex-col">
-      {/* Search Conversations */}
-      <div className="relative mb-2.5 shrink-0">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search conversations..."
-          className="w-full rounded-xl border border-white/[0.07] bg-[#181A20] py-2 pr-9 pl-10 text-sm text-zinc-100 placeholder-zinc-400 focus:border-[#7C5CFF] focus:outline-none"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery("")}
-            className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto pr-0.5">
         {/* Find Friends: live profiles search with relationship actions */}
@@ -249,14 +229,14 @@ function SocialPageContent() {
             )}
           </div>
           <div className="space-y-2">
-            {peopleToShow.length === 0 ? (
+            {visiblePeople.length === 0 ? (
               <div className="cinesay-card p-3.5 text-center text-sm text-zinc-400">
                 {peopleQuery.trim()
                   ? `No people matched "${peopleQuery.trim()}".`
                   : "No suggested people yet."}
               </div>
             ) : (
-              peopleToShow.map((person) => {
+              visiblePeople.map((person) => {
                 const incomingReq = incomingRequests.find(
                   (r) => r.user.id === person.id
                 );
@@ -324,12 +304,12 @@ function SocialPageContent() {
             Messages
           </h2>
           <div className="space-y-2">
-            {filteredConversations.length === 0 ? (
+            {conversations.length === 0 ? (
               <div className="cinesay-card p-3.5 text-center text-sm text-zinc-400">
-                No matching friend conversations found.
+                No friend conversations found.
               </div>
             ) : (
-              filteredConversations.map((conv) => {
+              conversations.map((conv) => {
                 const lastMsg = conv.messages[conv.messages.length - 1];
                 const sharedCount = conv.messages.filter((m) => m.sharedMovie).length;
                 const isSelected = selectedId === conv.friend.id;
@@ -863,7 +843,7 @@ function SocialPageContent() {
 
   return (
     <div>
-      <TopHeader subtitle="Real-Time Chat & Shared Watchlists" />
+      <TopHeader hideBranding hideSyncPill />
 
       {/* Desktop Page Title */}
       <div className="mb-3 hidden items-center justify-between py-2 md:flex">
