@@ -9,7 +9,6 @@ import {
   Layers,
   LayoutGrid,
   List as ListIcon,
-  ListPlus,
   Loader2,
   Pencil,
   Plus,
@@ -550,7 +549,7 @@ export default function ProfilePage() {
       {/* TAB 4: DEDICATED CUSTOM LISTS */}
       {activeTab === "lists" && (
         <section className="space-y-5">
-          <div className="flex items-center justify-between gap-2 px-1">
+          <div className="mt-5 mb-3.5 flex items-center justify-between gap-2 px-1">
             <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
               Custom Lists ({lists.length})
             </h2>
@@ -567,8 +566,8 @@ export default function ProfilePage() {
                 onClick={openCreateListModal}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#F5C518] px-3.5 py-1.5 text-xs font-bold text-[#0F1014] shadow-sm transition-colors hover:bg-[#ffd234] md:text-sm"
               >
-                <ListPlus className="h-4 w-4" />
-                + New List
+                <Plus className="h-3.5 w-3.5" />
+                New List
               </button>
             </div>
           </div>
