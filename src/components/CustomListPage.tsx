@@ -343,21 +343,6 @@ export function CustomListPage() {
                   </button>
                 </div>
 
-                {/* Section 1 — List Name */}
-                <div className="mb-6">
-                  <label className="mb-2 block text-xs font-semibold text-zinc-300 uppercase tracking-wider md:text-sm">
-                    List Name
-                  </label>
-                  <input
-                    type="text"
-                    ref={titleInputRef}
-                    autoFocus
-                    value={editedTitle}
-                    onChange={(e) => setEditedTitle(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0F1014] px-3.5 py-2.5 text-base text-white placeholder-zinc-400 focus:border-[#F5C518]/60 focus:outline-none"
-                  />
-                </div>
-
                 {/* Section 2 — Add Films */}
                 <div className="mb-6">
                   <label className="mb-2 block text-xs font-semibold text-zinc-300 uppercase tracking-wider md:text-sm">
@@ -372,7 +357,7 @@ export function CustomListPage() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search movies or TV shows to add..."
-                      className="w-full rounded-xl border border-white/10 bg-[#0F1014] px-3.5 py-2.5 pr-10 text-sm text-[#F4F4F6] placeholder-zinc-500 focus:border-[#F5C518]/60 focus:outline-none md:text-[15px]"
+                      className="w-full rounded-xl border border-white/10 bg-[#0F1014] pl-10 pr-4 py-2.5 text-sm text-[#F4F4F6] placeholder-zinc-500 focus:border-[#F5C518]/60 focus:outline-none md:text-[15px]"
                     />
                   </div>
 
@@ -418,14 +403,17 @@ export function CustomListPage() {
                             </div>
                             <button
                               type="button"
-                              onClick={() => handleAddFilm(item)}
-                              disabled={alreadyAdded}
+                              onClick={() =>
+                                alreadyAdded
+                                  ? handleRemoveFilm(item)
+                                  : handleAddFilm(item)
+                              }
                               className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${
                                 alreadyAdded
                                   ? "bg-[#F5C518] text-[#0F1014]"
                                   : "bg-[#F5C518]/20 text-[#F5C518] hover:bg-[#F5C518]"
                               }`}
-                              aria-label={alreadyAdded ? "Added" : `Add ${item.title}`}
+                              aria-label={alreadyAdded ? "Remove" : `Add ${item.title}`}
                             >
                               {alreadyAdded ? (
                                 <Check className="h-3.5 w-3.5" />
@@ -438,6 +426,21 @@ export function CustomListPage() {
                       })}
                     </div>
                   )}
+                </div>
+
+                {/* Section 1 — List Name */}
+                <div className="mb-6">
+                  <label className="mb-2 block text-xs font-semibold text-zinc-300 uppercase tracking-wider md:text-sm">
+                    List Name
+                  </label>
+                  <input
+                    type="text"
+                    ref={titleInputRef}
+                    autoFocus
+                    value={editedTitle}
+                    onChange={(e) => setEditedTitle(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#0F1014] px-3.5 py-2.5 text-base text-white placeholder-zinc-400 focus:border-[#F5C518]/60 focus:outline-none"
+                  />
                 </div>
 
                 {/* Section 3 — Current Films */}
