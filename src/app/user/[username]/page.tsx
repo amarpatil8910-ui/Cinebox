@@ -18,7 +18,6 @@ import {
   MessageSquareQuote,
   RotateCcw,
   Share2,
-  Sparkles,
   Star,
 } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
@@ -583,8 +582,6 @@ export default function FriendProfilePage({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <TopHeader subtitle={`@${friendProfile.username}`} />
-
       <div className="mb-4">
         <button
           type="button"
@@ -619,10 +616,6 @@ export default function FriendProfilePage({
                 <h1 className="text-xl font-bold tracking-tight text-zinc-100 md:text-2xl">
                   {friendProfile.displayName}
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#F5C518]/40 bg-[#F5C518]/15 px-2.5 py-0.5 text-xs font-bold text-[#F5C518]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {tasteMatch}% Taste Match
-                </span>
               </div>
               <p className="text-xs font-medium text-[#7C5CFF] md:text-sm">
                 @{friendProfile.username}
@@ -663,12 +656,7 @@ export default function FriendProfilePage({
                   )}
                 </div>
 
-                {!isMessagingUnlocked && (
-                  <p className="inline-flex items-center gap-1.5 text-xs text-zinc-300 md:text-sm">
-                    <Lock className="h-3.5 w-3.5 text-[#7C5CFF]" />
-                    Follow request must be accepted before messaging
-                  </p>
-                )}
+                {!isMessagingUnlocked && null}
               </div>
             </div>
           </div>
