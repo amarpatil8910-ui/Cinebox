@@ -5,9 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  BarChart3,
   Bookmark,
-  Calendar,
   Check,
   ChevronRight,
   Film,
@@ -24,6 +22,7 @@ import {
   Star,
 } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TopHeader } from "@/components/TopHeader";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
@@ -143,7 +142,6 @@ export default function FriendProfilePage({
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("watchlist");
   const [reviewsViewMode, setReviewsViewMode] = useState<ViewMode>("list");
-  const [listsViewMode, setListsViewMode] = useState<ViewMode>("list");
   const [revealedSpoilers, setRevealedSpoilers] = useState<
     Record<string, boolean>
   >({});
@@ -713,37 +711,42 @@ export default function FriendProfilePage({
         </div>
       </section>
 
-      {/* 5 Profile Sub-Tabs (Exact Same Order & Default as Own Profile) */}
-      <div className="no-scrollbar mt-5 mb-6 flex items-center gap-2.5 overflow-x-auto pb-1">
-        {(
-          [
-            {
-              key: "watchlist",
-              label: "Watchlists & Favourites",
-              icon: Bookmark,
-            },
-            { key: "reviews", label: "Reviews", icon: MessageSquareQuote },
-            { key: "lists", label: "Lists", icon: Layers },
-            { key: "diary", label: "Diary", icon: Calendar },
-            { key: "stats", label: "Stats", icon: BarChart3 },
-          ] as const
-        ).map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setActiveTab(key)}
-            className={cn(
-              "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-all shrink-0",
-              activeTab === key
-                ? "border border-transparent bg-[#F5C518] text-[#0F1014]"
-                : "border border-white/10 bg-[#181A20] text-zinc-300 hover:text-white"
-            )}
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+      {/* Profile tabs: Recent & Favs | Reviews | Lists */}
+      <SegmentedTabs
+        tabs={[
+          {
+            key: "watchlist",
+            label: (
+              <>
+                <Bookmark className="hidden h-4 w-4 shrink-0 md:block" />
+                <span className="truncate">Recent &amp; Favs</span>
+              </>
+            ),
+          },
+          {
+            key: "reviews",
+            label: (
+              <>
+                <MessageSquareQuote className="hidden h-4 w-4 shrink-0 md:block" />
+                <span className="truncate">Reviews</span>
+              </>
+            ),
+          },
+          {
+            key: "lists",
+            label: (
+              <>
+                <Layers className="hidden h-4 w-4 shrink-0 md:block" />
+                <span className="truncate">Lists</span>
+              </>
+            ),
+          },
+        ] as const}
+        activeKey={activeTab}
+        onChange={(key) => setActiveTab(key as ProfileTab)}
+        wrapperClassName="bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07] grid-cols-3"
+        chipClassName="rounded-[10px] px-3 py-1.5 text-xs"
+      />
 
       {/* TAB 1 (DEFAULT): WATCHLISTS & FAVOURITES */}
       {activeTab === "watchlist" && (
@@ -1112,11 +1115,6 @@ export default function FriendProfilePage({
             <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
               Custom Lists ({friendLists.length})
             </h2>
-            <ViewModeToggle
-              value={listsViewMode}
-              onChange={setListsViewMode}
-              label="Friend lists view mode"
-            />
           </div>
 
           {friendLists.length === 0 ? (
@@ -1126,7 +1124,7 @@ export default function FriendProfilePage({
                 No public lists yet
               </p>
             </div>
-          ) : listsViewMode === "grid" ? (
+          ) : true ? (
             <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
               {friendLists.map((list) => {
                 const extraCount = Math.max(

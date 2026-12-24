@@ -24,7 +24,6 @@ import {
   X,
 } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
-import { TopHeader } from "@/components/TopHeader";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
   DmPermission,
@@ -294,8 +293,6 @@ function SettingsContent() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
-      <TopHeader subtitle="Account & App Settings" />
-
       {section === "privacy" && (
         <>
           {backButton}
@@ -735,9 +732,6 @@ function SettingsContent() {
                 <h1 className="text-xl font-bold tracking-tight text-zinc-100">
                   Settings
                 </h1>
-                <p className="text-xs text-zinc-400">
-                  Manage your privacy, streaming region &amp; account security.
-                </p>
               </div>
             </div>
           </div>
@@ -765,7 +759,6 @@ function SettingsContent() {
                     <h2 className="text-base font-semibold text-white tracking-normal">
                       {card.title}
                     </h2>
-                    <p className="text-xs text-zinc-400 mt-0.5">{card.subtitle}</p>
                   </div>
                 </div>
                 <span className="w-8 h-8 rounded-full bg-white/[0.04] flex items-center justify-center text-zinc-400">
