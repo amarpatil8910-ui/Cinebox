@@ -20,6 +20,7 @@ import {
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { useCinesay } from "@/context/CinesayContext";
 import { MoviePoster } from "@/components/MoviePoster";
+import { ReviewCard } from "@/components/ReviewCard";
 import { UserAvatar } from "@/components/UserAvatar";
 import { EditProfileModal } from "@/components/EditProfileModal";
 import { AvatarLightboxModal } from "@/components/AvatarLightboxModal";
@@ -32,7 +33,7 @@ import { getTrendingAll, searchAllMedia } from "@/lib/tmdb";
 import { MovieSummary, ReviewItem } from "@/types/cinesay";
 import { cn, getMediaHref, getReleaseYear } from "@/lib/utils";
 
-type ProfileTab = "watchlist" | "lists";
+type ProfileTab = "watchlist" | "lists" | "reviews";
 type ViewMode = "grid" | "list";
 
 function ViewModeToggle({
@@ -104,7 +105,7 @@ function ProfilePageContent() {
   const searchParams = useSearchParams();
   const urlTab = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState<ProfileTab>(
-    urlTab === "lists" ? "lists" : "watchlist"
+    urlTab === "lists" ? "lists" : urlTab === "reviews" ? "reviews" : "watchlist"
   );
   const [listsViewMode, setListsViewMode] = useState<ViewMode>("list");
 
@@ -367,10 +368,19 @@ function ProfilePageContent() {
               </>
             ),
           },
+          {
+            key: "reviews",
+            label: (
+              <>
+                <Star className="hidden h-4 w-4 shrink-0 md:block" />
+                <span className="truncate">Reviews</span>
+              </>
+            ),
+          },
         ] as const}
         activeKey={activeTab}
         onChange={(key) => setActiveTab(key as ProfileTab)}
-        wrapperClassName="bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07]"
+        wrapperClassName="bg-[#181A20] p-0.5 rounded-xl border border-white/[0.07] grid-cols-3"
         chipClassName="rounded-[10px] px-3 py-1.5 text-xs"
       />
 
@@ -685,6 +695,27 @@ onClick={() =>
                     ))}
                   </div>
                 </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === "reviews" && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
+              Reviews ({myReviews.length})
+            </span>
+          </div>
+          {myReviews.length === 0 ? (
+            <div className="cinesay-card p-10 text-center text-sm text-zinc-400">
+              No reviews yet.
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {myReviews.map((rev) => (
+                <ReviewCard key={rev.id} review={rev} id={`review-${rev.id}`} />
               ))}
             </div>
           )}

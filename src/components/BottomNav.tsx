@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Home, MessageSquareQuote, Plus, User } from "lucide-react";
+import { Compass, Home, Plus, User } from "lucide-react";
 import { motion } from "framer-motion";
 import { useCinesay } from "@/context/CinesayContext";
 import { cn } from "@/lib/utils";
@@ -52,10 +52,10 @@ export function BottomNav() {
         </motion.button>
 
         <NavTab
-          href="/reviews"
-          label="Reviews"
-          active={pathname === "/reviews"}
-          icon={<MessageSquareQuote className="h-6 w-6" strokeWidth={2} />}
+          href="/activity"
+          label="Activity"
+          active={pathname === "/activity"}
+          icon={<ClapperPlayIcon className="h-6 w-6" />}
         />
 
         <NavTab
@@ -69,6 +69,24 @@ export function BottomNav() {
   );
 }
 
+function ClapperPlayIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M20 7v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7" />
+      <rect x="4" y="4" width="16" height="3" rx="1" />
+      <polygon points="10,10 16,13.5 10,17" />
+    </svg>
+  );
+}
 function NavTab({
   href,
   label,
