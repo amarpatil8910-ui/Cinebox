@@ -52,9 +52,9 @@ export function BottomNav() {
         </motion.button>
 
         <NavTab
-          href="/activity"
+          href="/reviews"
           label="Activity"
-          active={pathname === "/activity"}
+          active={pathname === "/reviews"}
           icon={<ClapperPlayIcon className="h-6 w-6" />}
         />
 
