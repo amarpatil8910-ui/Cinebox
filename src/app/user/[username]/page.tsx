@@ -13,10 +13,9 @@ import {
   Layers,
   LayoutGrid,
   List as ListIcon,
-  Lock,
-  MessageCircle,
-  MessageSquareQuote,
-  RotateCcw,
+   Lock,
+   MessageCircle,
+   RotateCcw,
   Share2,
   Star,
 } from "lucide-react";
@@ -707,16 +706,12 @@ export default function FriendProfilePage({
             label: (
               <>
                 <Bookmark className="hidden h-4 w-4 shrink-0 md:block" />
-                <span className="truncate">Recent &amp; Favs</span>
-              </>
-            ),
-          },
-          {
-            key: "reviews",
-            label: (
-              <>
-                <MessageSquareQuote className="hidden h-4 w-4 shrink-0 md:block" />
-                <span className="truncate">Reviews</span>
+                <span className="truncate">
+                  <span className="md:hidden">Watchlist &amp; Favs</span>
+                  <span className="hidden md:inline">
+                    Watchlists &amp; Favourites
+                  </span>
+                </span>
               </>
             ),
           },
@@ -726,6 +721,15 @@ export default function FriendProfilePage({
               <>
                 <Layers className="hidden h-4 w-4 shrink-0 md:block" />
                 <span className="truncate">Lists</span>
+              </>
+            ),
+          },
+          {
+            key: "reviews",
+            label: (
+              <>
+                <Star className="hidden h-4 w-4 shrink-0 md:block" />
+                <span className="truncate">Reviews</span>
               </>
             ),
           },
@@ -743,7 +747,7 @@ export default function FriendProfilePage({
           <div>
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-                Their Favorites ({friendFavorites.length})
+                Favorites ({friendFavorites.length})
               </h2>
               {friendFavorites.length > FAVORITES_PREVIEW_LIMIT && (
                 <button
@@ -848,7 +852,7 @@ export default function FriendProfilePage({
           <div>
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase md:text-sm">
-                Their Recent Watches ({friendWatchlist.length})
+                Recent Watches ({friendWatchlist.length})
               </h2>
               {friendWatchlist.length > WATCHLIST_PREVIEW_LIMIT && (
                 <button
