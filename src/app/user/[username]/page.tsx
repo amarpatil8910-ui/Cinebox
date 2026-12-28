@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Bookmark,
-  Check,
-  ChevronRight,
+   Bookmark,
+   ChevronRight,
   Film,
   Heart,
   Layers,
@@ -53,8 +52,8 @@ import {
 type ProfileTab = "watchlist" | "reviews" | "lists" | "diary" | "stats";
 type ViewMode = "grid" | "list";
 
-const FAVORITES_PREVIEW_LIMIT = 6;
-const WATCHLIST_PREVIEW_LIMIT = 6;
+const FAVORITES_PREVIEW_LIMIT = 4;
+const WATCHLIST_PREVIEW_LIMIT = 4;
 const DIARY_PREVIEW_LIMIT = 5;
 const REVIEWS_PREVIEW_LIMIT = 5;
 const LIST_POSTERS_PREVIEW_LIMIT = 4;
@@ -766,82 +765,20 @@ export default function FriendProfilePage({
                 No favorites added yet.
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              <div className="grid grid-cols-4 gap-1.5 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
                 {previewFavorites.map((fav) => {
-                  const savedToMine = isInWatchlist(fav.id);
-                  const isSeries = fav.media_type === "tv";
                   const href = getMediaHref(fav);
-
                   return (
-                    <div
-                      key={`${fav.media_type ?? "movie"}-${fav.id}`}
-                      className="group relative"
-                    >
-                      <Link href={href} className="block">
-                        <MoviePoster
-                          movieId={fav.id}
-                          title={fav.title}
-                          posterPath={fav.poster_path}
-                          releaseDate={fav.release_date}
-                          size="w500"
-                          className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#181A20] border border-white/[0.07] transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-
-                        {/* MOVIE / SERIES Badge */}
-                        <span
-                          className={cn(
-                            "pointer-events-none absolute top-2.5 left-2.5 rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-md",
-                            isSeries
-                              ? "bg-[#7C5CFF]/90 text-white shadow-sm"
-                              : "bg-black/70 text-[#F4F4F6] border border-white/10"
-                          )}
-                        >
-                          {isSeries ? "SERIES" : "MOVIE"}
-                        </span>
-                      </Link>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleWatchlist(fav)}
-                        title={
-                          savedToMine
-                            ? "In your Watchlist"
-                            : "Add to your Watchlist"
-                        }
-                        aria-label={
-                          savedToMine
-                            ? `Remove ${fav.title} from your watchlist`
-                            : `Add ${fav.title} to your watchlist`
-                        }
-                        className={cn(
-                          "absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition-all",
-                          savedToMine
-                            ? "bg-[#F5C518] text-[#0F1014]"
-                            : "bg-black/60 text-white/85 opacity-90 hover:bg-black/85"
-                        )}
-                      >
-                        {savedToMine ? (
-                          <Check className="h-4 w-4" strokeWidth={2.5} />
-                        ) : (
-                          <Bookmark className="h-4 w-4" />
-                        )}
-                      </button>
-
-                      <Link href={href} className="mt-2 block">
-                        <p className="truncate text-sm font-medium leading-snug text-zinc-100 group-hover:text-[#F5C518]">
-                          {fav.title}
-                        </p>
-                        <div className="mt-1 flex items-center gap-1.5 text-xs text-zinc-400">
-                          <span>{getReleaseYear(fav.release_date)}</span>
-                          {fav.vote_average > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[#F5C518]">
-                              <Star className="h-3.5 w-3.5 fill-[#F5C518]" />
-                              {fav.vote_average.toFixed(1)}
-                            </span>
-                          )}
-                        </div>
-                      </Link>
-                    </div>
+                    <Link key={`${fav.media_type ?? "movie"}-${fav.id}`} href={href} className="block">
+                      <MoviePoster
+                        movieId={fav.id}
+                        title={fav.title}
+                        posterPath={fav.poster_path}
+                        releaseDate={fav.release_date}
+                        size="w500"
+                        className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#181A20] border border-white/[0.07] transition-transform duration-300 hover:scale-[1.03]"
+                      />
+                    </Link>
                   );
                 })}
               </div>
@@ -871,82 +808,20 @@ export default function FriendProfilePage({
                 Their recent watches are empty.
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              <div className="grid grid-cols-4 gap-1.5 md:grid-cols-4 lg:grid-cols-5 md:gap-4 [&>*:nth-child(n+5)]:hidden md:[&>*:nth-child(n+5)]:block">
                 {previewWatchlist.map((movie) => {
-                  const savedToMine = isInWatchlist(movie.id);
-                  const isSeries = movie.media_type === "tv";
                   const href = getMediaHref(movie);
-
                   return (
-                    <div
-                      key={`${movie.media_type ?? "movie"}-${movie.id}`}
-                      className="group relative"
-                    >
-                      <Link href={href} className="block">
-                        <MoviePoster
-                          movieId={movie.id}
-                          title={movie.title}
-                          posterPath={movie.poster_path}
-                          releaseDate={movie.release_date}
-                          size="w500"
-                          className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#181A20] border border-white/[0.07] transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-
-                        {/* MOVIE / SERIES Badge */}
-                        <span
-                          className={cn(
-                            "pointer-events-none absolute top-2.5 left-2.5 rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase backdrop-blur-md",
-                            isSeries
-                              ? "bg-[#7C5CFF]/90 text-white shadow-sm"
-                              : "bg-black/70 text-[#F4F4F6] border border-white/10"
-                          )}
-                        >
-                          {isSeries ? "SERIES" : "MOVIE"}
-                        </span>
-                      </Link>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleWatchlist(movie)}
-                        title={
-                          savedToMine
-                            ? "In your Watchlist"
-                            : "Add to your Watchlist"
-                        }
-                        aria-label={
-                          savedToMine
-                            ? `Remove ${movie.title} from your watchlist`
-                            : `Add ${movie.title} to your watchlist`
-                        }
-                        className={cn(
-                          "absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition-all",
-                          savedToMine
-                            ? "bg-[#F5C518] text-[#0F1014]"
-                            : "bg-black/60 text-white/85 opacity-90 hover:bg-black/85"
-                        )}
-                      >
-                        {savedToMine ? (
-                          <Check className="h-4 w-4" strokeWidth={2.5} />
-                        ) : (
-                          <Bookmark className="h-4 w-4" />
-                        )}
-                      </button>
-
-                      <Link href={href} className="mt-2 block">
-                        <p className="truncate text-sm font-medium leading-snug text-zinc-100 group-hover:text-[#F5C518]">
-                          {movie.title}
-                        </p>
-                        <div className="mt-1 flex items-center gap-1.5 text-xs text-zinc-400">
-                          <span>{getReleaseYear(movie.release_date)}</span>
-                          {movie.vote_average > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[#F5C518]">
-                              <Star className="h-3.5 w-3.5 fill-[#F5C518]" />
-                              {movie.vote_average.toFixed(1)}
-                            </span>
-                          )}
-                        </div>
-                      </Link>
-                    </div>
+                    <Link key={`${movie.media_type ?? "movie"}-${movie.id}`} href={href} className="block">
+                      <MoviePoster
+                        movieId={movie.id}
+                        title={movie.title}
+                        posterPath={movie.poster_path}
+                        releaseDate={movie.release_date}
+                        size="w500"
+                        className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#181A20] border border-white/[0.07] transition-transform duration-300 hover:scale-[1.03]"
+                      />
+                    </Link>
                   );
                 })}
               </div>
