@@ -843,7 +843,7 @@ function SocialPageContent() {
 
   return (
     <div>
-      <TopHeader hideBranding hideSyncPill />
+      <TopHeader hideBranding hideSyncPill hideRightIcons={!!mobileActiveConversation} />
 
       {/* Desktop Page Title */}
       <div className="mb-3 hidden items-center justify-between py-2 md:flex">
@@ -860,7 +860,7 @@ function SocialPageContent() {
       {/* MOBILE STACKED FLOW (< 768px) */}
       <div className="md:hidden">
         {mobileActiveConversation ? (
-          <div className="h-[calc(100vh-11rem)]">
+          <div className="h-[calc(100dvh-64px)]">
             {renderChatPane(mobileActiveConversation, true)}
           </div>
         ) : (

@@ -11,11 +11,13 @@ export function TopHeader({
   rightAction,
   hideSyncPill = false,
   hideBranding = false,
+  hideRightIcons = false,
 }: {
   subtitle?: string;
   rightAction?: React.ReactNode;
   hideSyncPill?: boolean;
   hideBranding?: boolean;
+  hideRightIcons?: boolean;
 }) {
   const {
     isLiveSupabase,
@@ -81,6 +83,7 @@ export function TopHeader({
               : "Not Configured"}
           </span>
         </button>
+        {!hideRightIcons && (
         <button
           type="button"
           onClick={openNotificationsDrawer}
@@ -94,6 +97,8 @@ export function TopHeader({
             </span>
           )}
         </button>
+        )}
+        {!hideRightIcons && (
         <Link
           href="/social"
           aria-label="Open Social and messages"
@@ -106,6 +111,7 @@ export function TopHeader({
             </span>
           )}
         </Link>
+        )}
         {rightAction}
       </div>
     </header>
