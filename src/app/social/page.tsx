@@ -406,9 +406,9 @@ function SocialPageContent() {
     }
 
     return (
-      <div className="flex h-full flex-col">
+      <div className="h-[calc(100dvh-64px)] flex shrink-0 flex-col overflow-hidden">
         {/* Chat Header */}
-        <div className="cinesay-card mb-3 flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+        <div className="cinesay-card mb-1.5 flex shrink-0 items-center justify-between gap-3 px-4 py-2">
           <div className="flex min-w-0 items-center gap-3">
             {showMobileBack && (
               <button
@@ -554,7 +554,7 @@ function SocialPageContent() {
         </AnimatePresence>
 
         {/* Messages Thread */}
-        <div className="cinesay-card flex-1 space-y-2.5 overflow-y-auto p-3.5">
+        <div className="cinesay-card flex-1 min-h-0 space-y-2.5 overflow-y-auto p-3.5">
           {conv.messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <Sparkles className="mb-2 h-7 w-7 text-[#7C5CFF]" />
@@ -761,7 +761,7 @@ function SocialPageContent() {
         {dmUnlocked ? (
           <form
             onSubmit={(e) => handleSendText(e, friend.id)}
-            className="cinesay-card mt-2 flex shrink-0 items-center gap-2 p-2"
+            className="cinesay-card mt-2 flex shrink-0 items-center gap-2 py-2 px-3"
           >
             <button
               type="button"
