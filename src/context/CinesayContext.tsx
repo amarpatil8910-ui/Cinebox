@@ -776,6 +776,47 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             ];
           });
         }
+
+        // Fetch reviews from followed/accepted friends so they appear in
+        // the Activity (Friends tab) and Home Reviews feeds.
+        const { data: myFollowsForReviews } = await supabase
+          .from("follows")
+          .select("follower_id, following_id, status")
+          .eq("follower_id", session.user.id)
+          .eq("status", "accepted");
+
+        const followedFriendIds =
+          (myFollowsForReviews ?? []).map((f) => f.following_id);
+
+        if (followedFriendIds.length > 0) {
+          const { data: friendReviews, error: friendReviewsError } =
+            await supabase
+              .from("reviews")
+              .select(
+                "*, profiles:user_id(id, username, display_name, avatar_url, bio, favorite_genres)"
+              )
+              .in("user_id", followedFriendIds)
+              .order("created_at", { ascending: false })
+              .limit(200);
+
+          if (friendReviewsError) {
+            console.error(
+              "Error fetching friend reviews:",
+              friendReviewsError.message
+            );
+          }
+
+          if (friendReviews && friendReviews.length > 0 && active) {
+            const friendMapped = friendReviews.map(mapReviewRow);
+            setReviews((prev) => {
+              const existingIds = new Set(prev.map((p) => p.id));
+              return [
+                ...friendMapped,
+                ...prev.filter((p) => !existingIds.has(p.id)),
+              ];
+            });
+          }
+        }
       }
     }
 
