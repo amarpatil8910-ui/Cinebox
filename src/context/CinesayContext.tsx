@@ -282,6 +282,129 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
 
     let active = true;
 
+    // Reads every like row for the given reviews and returns, per review id,
+    // the true like count and whether the current user liked it.
+    async function fetchReviewLikesMap(
+      reviewIds: string[]
+    ): Promise<Map<string, { count: number; liked: boolean }>> {
+      const map = new Map<string, { count: number; liked: boolean }>();
+      if (!reviewIds || reviewIds.length === 0) return map;
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) return map;
+      const meId = currentUserRef.current.id;
+      const { data, error } = await supabase
+        .from("review_likes")
+        .select("review_id, user_id")
+        .in("review_id", reviewIds);
+      if (error || !data) {
+        console.error(
+          "[review_likes] SELECT failed:",
+          error?.message,
+          error?.details,
+          error?.code
+        );
+        return map;
+      }
+      for (const row of data) {
+        const entry = map.get(row.review_id) ?? { count: 0, liked: false };
+        entry.count += 1;
+        if (meId && row.user_id === meId) entry.liked = true;
+        map.set(row.review_id, entry);
+      }
+      return map;
+    }
+
+    // Applies a likes map to the existing reviews without touching their
+    // content/comments or removing any of them. Only like fields change.
+    function applyReviewLikesMap(
+      map: Map<string, { count: number; liked: boolean }>
+    ) {
+      if (map.size === 0) return;
+      setReviews((prev) =>
+        prev.map((rev) => {
+          const entry = map.get(rev.id);
+          if (!entry) return rev;
+          if (rev.likesCount === entry.count && rev.isLiked === entry.liked)
+            return rev;
+          return { ...rev, likesCount: entry.count, isLiked: entry.liked };
+        })
+      );
+    }
+
+    // Bulk hydration: refresh isLiked/likesCount for the given reviews (or
+    // all currently loaded) straight from review_likes. Never removes reviews.
+    function hydrateReviewLikesInState(reviewIds?: string[]) {
+      const ids = reviewIds ?? reviewsRef.current.map((r) => r.id);
+      if (ids.length === 0) return;
+      void fetchReviewLikesMap(ids).then(applyReviewLikesMap);
+    }
+
+    // Fetches one review with its author profile and hydrated like state.
+    async function fetchReviewItem(reviewId: string): Promise<ReviewItem | null> {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) return null;
+      const { data } = await supabase
+        .from("reviews")
+        .select(
+          "*, profiles:user_id(id, username, display_name, avatar_url, bio, favorite_genres)"
+        )
+        .eq("id", reviewId)
+        .maybeSingle();
+      if (!data) return null;
+      const prof = Array.isArray(data.profiles)
+        ? data.profiles[0]
+        : data.profiles;
+      const author: UserProfile = prof
+        ? {
+            id: prof.id,
+            username: prof.username,
+            displayName: prof.display_name || prof.username,
+            avatarUrl: prof.avatar_url || "",
+            bio: prof.bio || "",
+            followersCount: 0,
+            followingCount: 0,
+            favoriteGenres: prof.favorite_genres || [],
+          }
+        : {
+            id: data.user_id,
+            username: "user",
+            displayName: "Cinesay member",
+            avatarUrl: "",
+            bio: "",
+            followersCount: 0,
+            followingCount: 0,
+            favoriteGenres: [],
+          };
+      const base: ReviewItem = {
+        id: data.id,
+        userId: data.user_id,
+        user: author,
+        movie: {
+          id: data.tmdb_movie_id,
+          title: data.movie_title,
+          overview: "",
+          poster_path: data.movie_poster_path,
+          backdrop_path: data.movie_backdrop_path,
+          release_date: data.movie_release_date || "",
+          vote_average: Number(data.movie_vote_average || 0),
+          genre_ids: data.movie_genre_ids || [],
+        },
+        rating: Number(data.rating),
+        tags: data.tags || undefined,
+        reviewText: data.review_text || "",
+        watchedDate: data.watched_date,
+        isRewatch: Boolean(data.is_rewatch),
+        hasSpoiler: Boolean(data.has_spoiler),
+        likesCount: data.likes_count ?? 0,
+        isLiked: false,
+        comments: [],
+        createdAt: data.created_at,
+      };
+      const likesMap = await fetchReviewLikesMap([reviewId]);
+      const entry = likesMap.get(reviewId);
+      return entry ? { ...base, likesCount: entry.count, isLiked: entry.liked } : base;
+    }
+
     async function syncFromSupabase() {
       if (!supabase) return;
       const {
@@ -824,6 +947,10 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
               return [...newItems, ...prev];
             });
           }
+
+          // Hydrate accurate isLiked / like counts from review_likes for every
+          // loaded review (fixes "saved but shows unliked after refresh").
+          if (active) hydrateReviewLikesInState();
         }
       }
     }
@@ -952,69 +1079,25 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
         async (payload) => {
           const row = payload.new as { id?: string };
           if (!row?.id) return;
-          const { data } = await supabase
+          const { data: rowData } = await supabase
             .from("reviews")
-            .select(
-              "*, profiles:user_id(id, username, display_name, avatar_url, bio, favorite_genres)"
-            )
+            .select("id")
             .eq("id", row.id)
             .maybeSingle();
-          if (!data) return;
+          if (!rowData) return;
 
-          const prof = Array.isArray(data.profiles)
-            ? data.profiles[0]
-            : data.profiles;
-          const author: UserProfile = prof
-            ? {
-                id: prof.id,
-                username: prof.username,
-                displayName: prof.display_name || prof.username,
-                avatarUrl: prof.avatar_url || "",
-                bio: prof.bio || "",
-                followersCount: 0,
-                followingCount: 0,
-                favoriteGenres: prof.favorite_genres || [],
-              }
-            : {
-                id: data.user_id,
-                username: "user",
-                displayName: "Cinesay member",
-                avatarUrl: "",
-                bio: "",
-                followersCount: 0,
-                followingCount: 0,
-                favoriteGenres: [],
-              };
-
-          const review: ReviewItem = {
-            id: data.id,
-            userId: data.user_id,
-            user: author,
-            movie: {
-              id: data.tmdb_movie_id,
-              title: data.movie_title,
-              overview: "",
-              poster_path: data.movie_poster_path,
-              backdrop_path: data.movie_backdrop_path,
-              release_date: data.movie_release_date || "",
-              vote_average: Number(data.movie_vote_average || 0),
-              genre_ids: data.movie_genre_ids || [],
-            },
-            rating: Number(data.rating),
-            tags: data.tags || undefined,
-            reviewText: data.review_text || "",
-            watchedDate: data.watched_date,
-            isRewatch: Boolean(data.is_rewatch),
-            hasSpoiler: Boolean(data.has_spoiler),
-            likesCount: data.likes_count ?? 0,
-            isLiked: false,
-            comments: [],
-            createdAt: data.created_at,
-          };
-
-          setReviews((prev) =>
-            prev.some((r) => r.id === review.id) ? prev : [review, ...prev]
-          );
+          const review = await fetchReviewItem(row.id);
+          if (!review) return;
+          setReviews((prev) => {
+            if (prev.some((r) => r.id === review.id)) {
+              return prev.map((r) =>
+                r.id === review.id
+                  ? { ...r, likesCount: review.likesCount, isLiked: review.isLiked }
+                  : r
+              );
+            }
+            return [review, ...prev];
+          });
         }
       )
       // Live follow-graph + notification updates: re-sync social state
@@ -1204,19 +1287,87 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Swap the optimistic temp ID for the real row ID (deduping
-        // against the realtime INSERT that may have already landed).
+        // Swap the optimistic temp ID for the real row ID, but first re-fetch the
+        // authoritative row (profile + hydrated likes) and upsert it, removing
+        // both the optimistic temp entry and any realtime duplicate so the
+        // logged review never disappears or shows twice.
         const realId = inserted.id as string;
-        const realCreatedAt =
-          (inserted.created_at as string | undefined) ?? newReview.createdAt;
+        const { data: authRow } = await supabase
+          .from("reviews")
+          .select(
+            "*, profiles:user_id(id, username, display_name, avatar_url, bio, favorite_genres)"
+          )
+          .eq("id", realId)
+          .maybeSingle();
+        const { data: authLikeRows } = await supabase
+          .from("review_likes")
+          .select("user_id")
+          .eq("review_id", realId);
+        const authCount = authLikeRows?.length ?? 0;
+        const authLiked = !!authLikeRows?.some((r) => r.user_id === actorId);
+        let authoritative: ReviewItem | null = null;
+        if (authRow) {
+          const prof = Array.isArray(authRow.profiles)
+            ? authRow.profiles[0]
+            : authRow.profiles;
+          const author: UserProfile = prof
+            ? {
+                id: prof.id,
+                username: prof.username,
+                displayName: prof.display_name || prof.username,
+                avatarUrl: prof.avatar_url || "",
+                bio: prof.bio || "",
+                followersCount: 0,
+                followingCount: 0,
+                favoriteGenres: prof.favorite_genres || [],
+              }
+            : {
+                id: authRow.user_id,
+                username: "user",
+                displayName: "Cinesay member",
+                avatarUrl: "",
+                bio: "",
+                followersCount: 0,
+                followingCount: 0,
+                favoriteGenres: [],
+              };
+          authoritative = {
+            id: authRow.id,
+            userId: authRow.user_id,
+            user: author,
+            movie: {
+              id: authRow.tmdb_movie_id,
+              title: authRow.movie_title,
+              overview: "",
+              poster_path: authRow.movie_poster_path,
+              backdrop_path: authRow.movie_backdrop_path,
+              release_date: authRow.movie_release_date || "",
+              vote_average: Number(authRow.movie_vote_average || 0),
+              genre_ids: authRow.movie_genre_ids || [],
+            },
+            rating: Number(authRow.rating),
+            tags: authRow.tags || undefined,
+            reviewText: authRow.review_text || "",
+            watchedDate: authRow.watched_date,
+            isRewatch: Boolean(authRow.is_rewatch),
+            hasSpoiler: Boolean(authRow.has_spoiler),
+            likesCount: authCount,
+            isLiked: authLiked,
+            comments: [],
+            createdAt: authRow.created_at,
+          };
+        }
         setReviews((prev) => {
-          const mapped = prev.map((r) =>
-            r.id === newReview.id
-              ? { ...r, id: realId, createdAt: realCreatedAt }
-              : r
+          const filtered = prev.filter(
+            (r) => r.id !== newReview.id && r.id !== realId
+          );
+          if (authoritative) return [authoritative, ...filtered];
+          // Fallback: rename the optimistic entry and dedupe.
+          const renamed = prev.map((r) =>
+            r.id === newReview.id ? { ...r, id: realId } : r
           );
           const seen = new Set<string>();
-          return mapped.filter((r) => {
+          return renamed.filter((r) => {
             if (seen.has(r.id)) return false;
             seen.add(r.id);
             return true;
@@ -1345,7 +1496,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           .from("review_likes")
           .insert({ review_id: reviewId, user_id: currentUser.id })
           .select();
-        if (error) {
+        if (error && error.code !== "23505") {
           console.error(
             "[review_likes] INSERT failed:",
             { reviewId, userId: currentUser.id },
@@ -1364,7 +1515,14 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           showToast("Couldn't like review", error?.message ?? "Unknown error", "default");
           return;
         }
-        if (!data || data.length === 0) {
+        if (error && error.code === "23505") {
+          // Duplicate key: the like row already exists (stale UI or another
+          // tab). Treat as liked and resync from the authoritative row.
+          console.warn("[review_likes] duplicate like detected, resyncing:", {
+            reviewId,
+            userId: currentUser.id,
+          });
+        } else if (!data || data.length === 0) {
           console.error("[review_likes] INSERT returned no rows:", { reviewId, userId: currentUser.id });
         }
       } else {
@@ -1393,6 +1551,19 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           return;
         }
       }
+
+      // Authoritative resync: always trust the database for the final state.
+      const { data: likeRows } = await supabase
+        .from("review_likes")
+        .select("user_id")
+        .eq("review_id", reviewId);
+      const count = likeRows?.length ?? 0;
+      const liked = !!likeRows?.some((r) => r.user_id === currentUser.id);
+      setReviews((prev) =>
+        prev.map((rev) =>
+          rev.id === reviewId ? { ...rev, likesCount: count, isLiked: liked } : rev
+        )
+      );
     },
     [currentUser.id, showToast]
   );
