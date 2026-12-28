@@ -23,6 +23,7 @@ import {
   getUserHref,
 } from "@/lib/utils";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
+import { CommentsDrawer } from "@/components/CommentsDrawer";
 import { ReviewItem, UserProfile } from "@/types/cinesay";
 
 function formatShortRelativeTime(isoString: string): string {
@@ -123,7 +124,7 @@ function ReviewRow({
   review: ReviewItem;
   currentUser: UserProfile;
 }) {
-  const { toggleLikeReview, openShareModal } = useCinesay();
+  const { toggleLikeReview, openShareModal, openCommentsDrawer } = useCinesay();
   const isOwn = review.userId === currentUser.id;
   const author = isOwn ? currentUser : review.user;
   const authorLabel = isOwn ? "You" : author.displayName;
@@ -218,7 +219,12 @@ function ReviewRow({
               </button>
               <button
                 type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openCommentsDrawer(review.id);
+                }}
                 className="inline-flex items-center gap-1 font-medium text-zinc-400 hover:text-white transition-colors"
+                aria-label="View comments"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 <span>{review.comments.length}</span>
@@ -420,6 +426,7 @@ export function ReviewsFeed({ showSwitcher = false }: { showSwitcher?: boolean }
           ))
         )}
       </div>
+      <CommentsDrawer />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import React, {
 import {
   ActivityNotification,
   ChatMessage,
+  CommentItem,
   Conversation,
   FollowStatus,
   IncomingFollowRequest,
@@ -106,6 +107,10 @@ interface CinesayContextValue {
   shareModalReview: ReviewItem | null;
   openShareModal: (movie: MovieSummary, review?: ReviewItem | null) => void;
   closeShareModal: () => void;
+  isCommentsDrawerOpen: boolean;
+  commentDrawerReviewId: string | null;
+  openCommentsDrawer: (reviewId: string) => void;
+  closeCommentsDrawer: () => void;
   activeStoryIndex: number | null;
   openStoryViewer: (storyId: string) => void;
   closeStoryViewer: () => void;
@@ -122,8 +127,9 @@ interface CinesayContextValue {
   addReview: (input: NewReviewInput) => Promise<void>;
   updateReview: (reviewId: string, input: NewReviewInput) => Promise<void>;
   deleteReview: (reviewId: string) => Promise<void>;
-  toggleLikeReview: (reviewId: string) => void;
-  addComment: (reviewId: string, text: string) => void;
+  toggleLikeReview: (reviewId: string) => Promise<void>;
+  addComment: (reviewId: string, text: string) => Promise<void>;
+  fetchComments: (reviewId: string) => Promise<CommentItem[]>;
   isInWatchlist: (movieId: number) => boolean;
   toggleWatchlist: (movie: MovieSummary) => Promise<void>;
   isFavorite: (movieId: number, mediaType?: "movie" | "tv") => boolean;
@@ -213,6 +219,8 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
   const [isFavoritesModalOpen, setIsFavoritesModalOpen] = useState(false);
   const [shareModalMovie, setShareModalMovie] = useState<MovieSummary | null>(null);
   const [shareModalReview, setShareModalReview] = useState<ReviewItem | null>(null);
+  const [isCommentsDrawerOpen, setIsCommentsDrawerOpen] = useState(false);
+  const [commentDrawerReviewId, setCommentDrawerReviewId] = useState<string | null>(null);
   const [activeStoryIndex, setActiveStoryIndex] = useState<number | null>(null);
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -1095,6 +1103,16 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
     setShareModalReview(null);
   }, []);
 
+  const openCommentsDrawer = useCallback((reviewId: string) => {
+    setCommentDrawerReviewId(reviewId);
+    setIsCommentsDrawerOpen(true);
+  }, []);
+
+  const closeCommentsDrawer = useCallback(() => {
+    setIsCommentsDrawerOpen(false);
+    setCommentDrawerReviewId(null);
+  }, []);
+
   const openStoryViewer = useCallback(
     (storyId: string) => {
       const idx = stories.findIndex((s) => s.id === storyId);
@@ -1131,25 +1149,24 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
       setReviews((prev) => [newReview, ...prev]);
 
       const supabase = getSupabaseBrowserClient();
-      if (supabase && supabaseUserEmail) {
-        let actorId = currentUser.id;
-        if (!actorId) {
-          const {
-            data: { user },
-          } = await supabase.auth.getUser();
-          actorId = user?.id ?? "";
-        }
-        if (!actorId) {
-          setReviews((prev) => prev.filter((r) => r.id !== newReview.id));
-          showToast(
-            "Couldn't save review",
-            "Your session is not ready. Please log in again.",
-            "default"
-          );
-          return;
-        }
+      let actorId = currentUser.id;
+      if (!actorId && supabase) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        actorId = user?.id ?? "";
+      }
+      if (!actorId || !supabase) {
+        setReviews((prev) => prev.filter((r) => r.id !== newReview.id));
+        showToast(
+          "Couldn't save review",
+          "Your session is not ready. Please log in again.",
+          "default"
+        );
+        return;
+      }
 
-        const { data: inserted, error } = await supabase
+      const { data: inserted, error } = await supabase
           .from("reviews")
           .insert({
             user_id: actorId,
@@ -1198,11 +1215,10 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             return true;
           });
         });
-      }
 
       showToast("Logged to Diary", `${input.movie.title} (${input.rating}★)`, "gold");
     },
-    [currentUser, showToast, supabaseUserEmail]
+    [currentUser, showToast]
   );
 
   const updateReview = useCallback(
@@ -1289,24 +1305,87 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
     [showToast, supabaseUserEmail]
   );
 
-  const toggleLikeReview = useCallback((reviewId: string) => {
-    setReviews((prev) =>
-      prev.map((rev) =>
-        rev.id === reviewId
-          ? {
-              ...rev,
-              isLiked: !rev.isLiked,
-              likesCount: rev.isLiked ? Math.max(0, rev.likesCount - 1) : rev.likesCount + 1,
-            }
-          : rev
-      )
-    );
-  }, []);
+  const toggleLikeReview = useCallback(
+    async (reviewId: string) => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        showToast("Couldn't like review", "Supabase not configured.", "default");
+        return;
+      }
+
+      const prevReview = reviewsRef.current.find((r) => r.id === reviewId);
+      if (!prevReview) return;
+
+      const wasLiked = prevReview.isLiked;
+
+      // Optimistic update
+      setReviews((prev) =>
+        prev.map((rev) =>
+          rev.id === reviewId
+            ? {
+                ...rev,
+                isLiked: !wasLiked,
+                likesCount: wasLiked
+                  ? Math.max(0, rev.likesCount - 1)
+                  : rev.likesCount + 1,
+              }
+            : rev
+        )
+      );
+
+      if (!wasLiked) {
+        const { error } = await supabase
+          .from("review_likes")
+          .insert({ review_id: reviewId, user_id: currentUser.id })
+          .select();
+        if (error) {
+          // Revert on failure
+          setReviews((prev) =>
+            prev.map((rev) =>
+              rev.id === reviewId
+                ? { ...rev, isLiked: false, likesCount: Math.max(0, rev.likesCount - 1) }
+                : rev
+            )
+          );
+          showToast("Couldn't like review", error.message, "default");
+          return;
+        }
+      } else {
+        const { error } = await supabase
+          .from("review_likes")
+          .delete()
+          .eq("review_id", reviewId)
+          .eq("user_id", currentUser.id);
+        if (error) {
+          // Revert on failure
+          setReviews((prev) =>
+            prev.map((rev) =>
+              rev.id === reviewId
+                ? { ...rev, isLiked: true, likesCount: rev.likesCount + 1 }
+                : rev
+            )
+          );
+          showToast("Couldn't unlike review", error.message, "default");
+          return;
+        }
+      }
+    },
+    [currentUser.id, showToast]
+  );
 
   const addComment = useCallback(
-    (reviewId: string, text: string) => {
+    async (reviewId: string, text: string) => {
       const trimmed = text.trim();
       if (!trimmed) return;
+
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        showToast("Couldn't post comment", "Supabase not configured.", "default");
+        return;
+      }
+
+      // Optimistic update
+      const optimisticId = `com-${Date.now()}`;
       setReviews((prev) =>
         prev.map((rev) =>
           rev.id === reviewId
@@ -1315,7 +1394,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
                 comments: [
                   ...rev.comments,
                   {
-                    id: `com-${Date.now()}`,
+                    id: optimisticId,
                     reviewId,
                     userId: currentUser.id,
                     userName: currentUser.displayName,
@@ -1329,9 +1408,97 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
             : rev
         )
       );
-      showToast("Reply posted");
+
+      const { data, error } = await supabase
+        .from("review_comments")
+        .insert({
+          review_id: reviewId,
+          user_id: currentUser.id,
+          body: trimmed,
+        })
+        .select("*, profiles:user_id(id, username, display_name, avatar_url)")
+        .single();
+
+      if (error || !data) {
+        // Revert optimistic update on failure
+        setReviews((prev) =>
+          prev.map((rev) =>
+            rev.id === reviewId
+              ? {
+                  ...rev,
+                  comments: rev.comments.filter((c) => c.id !== optimisticId),
+                }
+              : rev
+          )
+        );
+        showToast(
+          "Couldn't post comment",
+          error?.message ?? "Failed to post comment.",
+          "default"
+        );
+        return;
+      }
+
+      const prof = Array.isArray(data.profiles) ? data.profiles[0] : data.profiles;
+      const realComment: CommentItem = {
+        id: data.id,
+        reviewId: data.review_id,
+        userId: data.user_id,
+        userName: prof?.display_name || prof?.username || currentUser.displayName,
+        userUsername: prof?.username || currentUser.username,
+        userAvatar: prof?.avatar_url || currentUser.avatarUrl,
+        text: data.body,
+        createdAt: data.created_at,
+      };
+
+      // Swap optimistic ID for real ID
+      setReviews((prev) =>
+        prev.map((rev) =>
+          rev.id === reviewId
+            ? {
+                ...rev,
+                comments: rev.comments.map((c) =>
+                  c.id === optimisticId ? realComment : c
+                ),
+              }
+            : rev
+        )
+      );
+
+      showToast("Comment posted");
     },
     [currentUser, showToast]
+  );
+
+  const fetchComments = useCallback(
+    async (reviewId: string): Promise<CommentItem[]> => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) return [];
+      const { data, error } = await supabase
+        .from("review_comments")
+        .select(
+          "*, profiles:user_id(id, username, display_name, avatar_url)"
+        )
+        .eq("review_id", reviewId)
+        .order("created_at", { ascending: true });
+      if (error || !data) return [];
+      return data.map((row) => {
+        const prof = Array.isArray(row.profiles)
+          ? row.profiles[0]
+          : row.profiles;
+        return {
+          id: row.id,
+          reviewId: row.review_id,
+          userId: row.user_id,
+          userName: prof?.display_name || prof?.username || "Unknown",
+          userUsername: prof?.username || "user",
+          userAvatar: prof?.avatar_url || "",
+          text: row.body,
+          createdAt: row.created_at,
+        };
+      });
+    },
+    []
   );
 
   const isInWatchlist = useCallback(
@@ -2535,6 +2702,10 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
     shareModalReview,
     openShareModal,
     closeShareModal,
+    isCommentsDrawerOpen,
+    commentDrawerReviewId,
+    openCommentsDrawer,
+    closeCommentsDrawer,
     activeStoryIndex,
     openStoryViewer,
     closeStoryViewer,
@@ -2552,6 +2723,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
     deleteReview,
     toggleLikeReview,
     addComment,
+    fetchComments,
     isInWatchlist,
     toggleWatchlist,
     isFavorite,
