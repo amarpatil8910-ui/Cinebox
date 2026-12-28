@@ -654,10 +654,10 @@ export default function FriendProfilePage({
               <>
                 <Bookmark className="hidden h-4 w-4 shrink-0 md:block" />
                 <span className="truncate">
-                  <span className="md:hidden">Watchlist &amp; Favs</span>
-                  <span className="hidden md:inline">
-                    Watchlists &amp; Favourites
-                  </span>
+                   <span className="md:hidden">Recent &amp; Favs</span>
+                   <span className="hidden md:inline">
+                     Recent &amp; Favourites
+                   </span>
                 </span>
               </>
             ),
