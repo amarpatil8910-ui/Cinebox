@@ -34,6 +34,17 @@ export function StoryViewer() {
       ? stories[activeStoryIndex]
       : null;
 
+  const userStories = story
+    ? stories
+        .filter((s) => s.userId === story.userId)
+        .sort(
+          (a, b) =>
+            new Date(a.createdAt).getTime() -
+            new Date(b.createdAt).getTime()
+        )
+    : [];
+  const localIndex = userStories.findIndex((s) => s.id === story?.id);
+
   useEffect(() => {
     if (!story) return;
     markStoryViewed(story.id);
@@ -128,9 +139,9 @@ export function StoryViewer() {
           {/* Top Progress Bars + Author */}
           <div className="relative z-20 space-y-3 p-4 pt-5">
             <div className="flex gap-1.5">
-              {stories.map((s, idx) => {
-                const isPast = idx < activeStoryIndex;
-                const isCurrent = idx === activeStoryIndex;
+              {userStories.map((s, idx) => {
+                const isPast = idx < localIndex;
+                const isCurrent = idx === localIndex;
                 return (
                   <div
                     key={s.id}
