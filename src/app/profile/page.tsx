@@ -98,6 +98,8 @@ function ProfilePageContent() {
     lists,
     openCreateListModal,
     openFavoritesModal,
+    openEditReviewModal,
+    deleteReview,
     toggleFavorite,
     toggleWatchlist,
   } = useCinesay();
@@ -715,7 +717,13 @@ onClick={() =>
           ) : (
             <div className="flex flex-col gap-4">
               {myReviews.map((rev) => (
-                <ReviewCard key={rev.id} review={rev} id={`review-${rev.id}`} />
+                <ReviewCard
+                  key={rev.id}
+                  review={rev}
+                  id={`review-${rev.id}`}
+                  onEdit={openEditReviewModal}
+                  onDelete={(review) => void deleteReview(review.id)}
+                />
               ))}
             </div>
           )}

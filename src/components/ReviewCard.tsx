@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Send,
   Share2,
+  Trash2,
 } from "lucide-react";
 import { ReviewItem } from "@/types/cinesay";
 import { useCinesay } from "@/context/CinesayContext";
@@ -31,12 +32,14 @@ export function ReviewCard({
   review,
   showFriendBadge = true,
   onEdit,
+  onDelete,
   id,
   highlighted,
 }: {
   review: ReviewItem;
   showFriendBadge?: boolean;
   onEdit?: (review: ReviewItem) => void;
+  onDelete?: (review: ReviewItem) => void;
   id?: string;
   highlighted?: boolean;
 }) {
@@ -196,6 +199,17 @@ export function ReviewCard({
                   Edit
                 </button>
               )}
+              {onDelete && review.userId === currentUser.id && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(review)}
+                  aria-label={`Delete review of ${review.movie.title}`}
+                  className="hidden px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-red-500/15 border border-white/10 text-xs text-zinc-300 hover:text-red-400 md:flex items-center gap-1.5"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              )}
             </div>
           </div>
 
@@ -298,6 +312,17 @@ export function ReviewCard({
         >
           <Share2 className="h-4 w-4" />
         </button>
+
+        {onDelete && review.userId === currentUser.id && (
+          <button
+            type="button"
+            onClick={() => onDelete(review)}
+            aria-label={`Delete review of ${review.movie.title}`}
+            className="inline-flex items-center text-zinc-400 transition-colors hover:text-red-400"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       {/* Expandable Comment Drawer */}

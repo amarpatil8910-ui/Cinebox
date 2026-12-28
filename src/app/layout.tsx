@@ -34,6 +34,7 @@ export const metadata: Metadata = {
     template: "%s | Cinesay",
   },
   applicationName: "Cinesay",
+  metadataBase: new URL("https://cinesay.vercel.app"),
   description:
     "Track movies and TV shows you watch, share honest reviews with friends, and organize your personal watchlist on Cinesay.",
   keywords: [
