@@ -759,9 +759,13 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
       if (publicReviews && publicReviews.length > 0 && active) {
         const mapped: ReviewItem[] = publicReviews.map(mapReviewRow);
 
+        // Purely additive: never replace existing (possibly optimistic) review
+        // objects. Only genuinely new reviews are prepended. This prevents a
+        // refetch from wiping local likes/comments that were just persisted.
         setReviews((prev) => {
-          const existingIds = new Set(mapped.map((m) => m.id));
-          return [...mapped, ...prev.filter((p) => !existingIds.has(p.id))];
+          const prevIds = new Set(prev.map((p) => p.id));
+          const newItems = mapped.filter((m) => !prevIds.has(m.id));
+          return [...newItems, ...prev];
         });
       }
 
@@ -777,11 +781,9 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
         if (ownReviews && ownReviews.length > 0 && active) {
           const ownMapped = ownReviews.map(mapReviewRow);
           setReviews((prev) => {
-            const existingIds = new Set(prev.map((p) => p.id));
-            return [
-              ...ownMapped,
-              ...prev.filter((p) => !existingIds.has(p.id)),
-            ];
+            const prevIds = new Set(prev.map((p) => p.id));
+            const newItems = ownMapped.filter((m) => !prevIds.has(m.id));
+            return [...newItems, ...prev];
           });
         }
 
@@ -817,11 +819,9 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           if (friendReviews && friendReviews.length > 0 && active) {
             const friendMapped = friendReviews.map(mapReviewRow);
             setReviews((prev) => {
-              const existingIds = new Set(prev.map((p) => p.id));
-              return [
-                ...friendMapped,
-                ...prev.filter((p) => !existingIds.has(p.id)),
-              ];
+              const prevIds = new Set(prev.map((p) => p.id));
+              const newItems = friendMapped.filter((m) => !prevIds.has(m.id));
+              return [...newItems, ...prev];
             });
           }
         }
@@ -1188,6 +1188,13 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           .single();
 
         if (error || !inserted) {
+          console.error(
+            "[reviews] INSERT failed:",
+            { userId: actorId, tmdbMovieId: input.movie.id },
+            error?.message,
+            error?.details,
+            error?.code
+          );
           setReviews((prev) => prev.filter((r) => r.id !== newReview.id));
           showToast(
             "Couldn't save review",
@@ -1334,11 +1341,18 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (!wasLiked) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("review_likes")
           .insert({ review_id: reviewId, user_id: currentUser.id })
           .select();
         if (error) {
+          console.error(
+            "[review_likes] INSERT failed:",
+            { reviewId, userId: currentUser.id },
+            error?.message,
+            error?.details,
+            error?.code
+          );
           // Revert on failure
           setReviews((prev) =>
             prev.map((rev) =>
@@ -1347,8 +1361,11 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
                 : rev
             )
           );
-          showToast("Couldn't like review", error.message, "default");
+          showToast("Couldn't like review", error?.message ?? "Unknown error", "default");
           return;
+        }
+        if (!data || data.length === 0) {
+          console.error("[review_likes] INSERT returned no rows:", { reviewId, userId: currentUser.id });
         }
       } else {
         const { error } = await supabase
@@ -1357,6 +1374,13 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
           .eq("review_id", reviewId)
           .eq("user_id", currentUser.id);
         if (error) {
+          console.error(
+            "[review_likes] DELETE failed:",
+            { reviewId, userId: currentUser.id },
+            error?.message,
+            error?.details,
+            error?.code
+          );
           // Revert on failure
           setReviews((prev) =>
             prev.map((rev) =>
@@ -1365,7 +1389,7 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
                 : rev
             )
           );
-          showToast("Couldn't unlike review", error.message, "default");
+          showToast("Couldn't unlike review", error?.message ?? "Unknown error", "default");
           return;
         }
       }
@@ -1420,6 +1444,13 @@ export function CinesayProvider({ children }: { children: React.ReactNode }) {
         .single();
 
       if (error || !data) {
+        console.error(
+          "[review_comments] INSERT failed:",
+          { reviewId, userId: currentUser.id, text: trimmed },
+          error?.message,
+          error?.details,
+          error?.code
+        );
         // Revert optimistic update on failure
         setReviews((prev) =>
           prev.map((rev) =>
