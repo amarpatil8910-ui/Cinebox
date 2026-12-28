@@ -9,9 +9,7 @@ import {
    ChevronRight,
   Film,
   Heart,
-  Layers,
-  LayoutGrid,
-  List as ListIcon,
+   Layers,
    Lock,
    MessageCircle,
    RotateCcw,
@@ -23,7 +21,6 @@ import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TopHeader } from "@/components/TopHeader";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
-import { ReviewCard } from "@/components/ReviewCard";
 import { UserAvatar } from "@/components/UserAvatar";
 import { FollowActionButton } from "@/components/FollowActionButton";
 import { AvatarLightboxModal } from "@/components/AvatarLightboxModal";
@@ -50,60 +47,12 @@ import {
 } from "@/lib/utils";
 
 type ProfileTab = "watchlist" | "reviews" | "lists" | "diary" | "stats";
-type ViewMode = "grid" | "list";
 
 const FAVORITES_PREVIEW_LIMIT = 4;
 const WATCHLIST_PREVIEW_LIMIT = 4;
 const DIARY_PREVIEW_LIMIT = 5;
 const REVIEWS_PREVIEW_LIMIT = 5;
 const LIST_POSTERS_PREVIEW_LIMIT = 4;
-
-function ViewModeToggle({
-  value,
-  onChange,
-  label,
-}: {
-  value: ViewMode;
-  onChange: (next: ViewMode) => void;
-  label: string;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#0F1014] p-0.5"
-    >
-      <button
-        type="button"
-        onClick={() => onChange("grid")}
-        aria-label="Grid view"
-        aria-pressed={value === "grid"}
-        className={cn(
-          "flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
-          value === "grid"
-            ? "bg-[#F5C518] text-[#0F1014]"
-            : "text-[#9CA3AF] hover:text-[#F4F4F6]"
-        )}
-      >
-        <LayoutGrid className="h-3.5 w-3.5" />
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange("list")}
-        aria-label="List view"
-        aria-pressed={value === "list"}
-        className={cn(
-          "flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
-          value === "list"
-            ? "bg-[#F5C518] text-[#0F1014]"
-            : "text-[#9CA3AF] hover:text-[#F4F4F6]"
-        )}
-      >
-        <ListIcon className="h-3.5 w-3.5" />
-      </button>
-    </div>
-  );
-}
 
 interface RemoteFriendData {
   profile: UserProfile;
@@ -138,8 +87,7 @@ export default function FriendProfilePage({
   } = useCinesay();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("watchlist");
-  const [reviewsViewMode, setReviewsViewMode] = useState<ViewMode>("list");
-  const [revealedSpoilers, setRevealedSpoilers] = useState<
+   const [revealedSpoilers, setRevealedSpoilers] = useState<
     Record<string, boolean>
   >({});
   const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(null);
@@ -848,28 +796,12 @@ export default function FriendProfilePage({
                   <ChevronRight className="h-4 w-4" />
                 </button>
               )}
-              <ViewModeToggle
-                value={reviewsViewMode}
-                onChange={setReviewsViewMode}
-                label="Friend reviews view mode"
-              />
             </div>
           </div>
 
           {visibleReviews.length === 0 ? (
             <div className="cinesay-card p-10 text-center text-sm text-zinc-400">
               {friendProfile.displayName} hasn&apos;t written any reviews yet.
-            </div>
-          ) : reviewsViewMode === "grid" ? (
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {visibleReviews.map((rev) => (
-                <ReviewCard
-                  key={rev.id}
-                  review={rev}
-                  id={`review-${rev.id}`}
-                  highlighted={highlightedReviewId === rev.id}
-                />
-              ))}
             </div>
           ) : (
             <div className="flex flex-col gap-4">
