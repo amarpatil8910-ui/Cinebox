@@ -65,9 +65,9 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   icons: {
-    icon: [{ url: "/logo.png", type: "image/png" }],
-    shortcut: [{ url: "/logo.png" }],
-    apple: [{ url: "/logo.png" }],
+    icon: [{ url: "/icon.png", type: "image/png" }],
+    shortcut: [{ url: "/icon.png" }],
+    apple: [{ url: "/apple-touch-icon.png" }],
   },
   appleWebApp: {
     capable: true,
