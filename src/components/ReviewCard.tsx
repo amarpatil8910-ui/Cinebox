@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -9,7 +9,6 @@ import {
   MessageCircle,
   MoreVertical,
   Pencil,
-  RotateCcw,
   Send,
   Share2,
   Trash2,
@@ -19,6 +18,7 @@ import { useCinesay } from "@/context/CinesayContext";
 import { MoviePoster } from "@/components/MoviePoster";
 import { StarRatingDisplay } from "@/components/StarRating";
 import { UserAvatar } from "@/components/UserAvatar";
+import { LikedByModal } from "@/components/LikedByModal";
 import { cn, formatRelativeTime, getMediaHref, getReleaseYear, getUserHref } from "@/lib/utils";
 
 const TAG_LABELS: Array<{ key: "acting" | "plot" | "visuals" | "soundtrack"; label: string }> = [
@@ -31,30 +31,41 @@ const TAG_LABELS: Array<{ key: "acting" | "plot" | "visuals" | "soundtrack"; lab
 export function ReviewCard({
   review,
   showFriendBadge = true,
-  onEdit,
-  onDelete,
+  showTags = true,
   id,
   highlighted,
 }: {
   review: ReviewItem;
   showFriendBadge?: boolean;
-  onEdit?: (review: ReviewItem) => void;
-  onDelete?: (review: ReviewItem) => void;
+  showTags?: boolean;
   id?: string;
   highlighted?: boolean;
 }) {
-  const { currentUser, friends, settings, toggleLikeReview, addComment, openShareModal } =
-    useCinesay();
+  const {
+    currentUser,
+    settings,
+    friends,
+    toggleLikeReview,
+    addComment,
+    openShareModal,
+    openEditReviewModal,
+    deleteReview,
+  } = useCinesay();
   const [spoilerRevealed, setSpoilerRevealed] = useState(false);
-  const author = review.userId === currentUser.id ? currentUser : review.user;
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [likedByOpen, setLikedByOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const isOwn = review.userId === currentUser.id;
+  const author = isOwn ? currentUser : review.user;
+  const isBlurred =
+    review.hasSpoiler && settings.defaultSpoilerProtection && !spoilerRevealed;
   const isFollowedFriend =
     showFriendBadge &&
     review.userId !== currentUser.id &&
     friends.some((f) => f.id === review.userId && f.isFollowing);
-  const isBlurred =
-    review.hasSpoiler && settings.defaultSpoilerProtection && !spoilerRevealed;
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [commentText, setCommentText] = useState("");
 
   const actionLabel = review.reviewText
     ? review.isRewatch
@@ -64,9 +75,36 @@ export function ReviewCard({
     ? "rewatched"
     : "watched";
 
-  const structuredTags = TAG_LABELS.filter(
-    (t) => review.tags && typeof review.tags[t.key] === "number"
-  );
+  const structuredTags = showTags
+    ? TAG_LABELS.filter(
+        (t) => review.tags && typeof review.tags[t.key] === "number"
+      )
+    : [];
+
+  // Close the 3-dot menu on outside click / Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node))
+        setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  const handleDelete = () => {
+    setMenuOpen(false);
+    if (window.confirm(`Delete your review of "${review.movie.title}"?`)) {
+      void deleteReview(review.id);
+    }
+  };
 
   const handleCommentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,203 +117,164 @@ export function ReviewCard({
     <article
       id={id}
       className={cn(
-        "cinesay-card rounded-xl p-4 transition-colors hover:border-white/15 md:p-5",
+        "bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 transition-colors hover:border-white/15",
         highlighted && "ring-2 ring-[#F5C518]"
       )}
     >
-      {/* Main Horizontal Row: Poster + 3-Row Editorial Content */}
-      <div className="flex gap-4">
-        <Link
-          href={getMediaHref(review.movie)}
-          className="group shrink-0 focus:outline-none"
-        >
+      <div className="flex gap-3">
+        <Link href={getMediaHref(review.movie)} className="shrink-0">
           <MoviePoster
             movieId={review.movie.id}
             title={review.movie.title}
             posterPath={review.movie.poster_path}
             releaseDate={review.movie.release_date}
-            size="w342"
+            size="w185"
             compact
-            className="aspect-[2/3] h-auto w-14 rounded-md transition-transform duration-200 group-hover:scale-[1.03] md:w-20 md:rounded-xl"
+            className="aspect-[2/3] w-16 rounded-lg object-cover"
           />
         </Link>
 
         <div className="min-w-0 flex-1">
-          {/* Row 1: Author Metadata + Action Buttons */}
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
+          {/* Author row */}
+          <div className="flex items-center gap-2">
+            <Link
+              href={getUserHref(author.username, currentUser.username)}
+              className="shrink-0"
+            >
+              <UserAvatar
+                src={author.avatarUrl}
+                name={author.displayName}
+                className="h-6 w-6 rounded-full"
+              />
+            </Link>
+            <p className="min-w-0 truncate text-xs text-zinc-400">
               <Link
                 href={getUserHref(author.username, currentUser.username)}
-                className="shrink-0"
+                className="font-bold text-zinc-100 hover:text-[#F5C518]"
               >
-                <UserAvatar src={author.avatarUrl} name={author.displayName} size="xs" />
-              </Link>
-              <p className="truncate text-xs text-zinc-400">
-                <Link
-                  href={getUserHref(author.username, currentUser.username)}
-                  className="font-semibold text-zinc-100 hover:text-[#F5C518]"
-                >
-                  {author.displayName}
-                </Link>{" "}
-                {actionLabel}{" "}
-                <span className="text-zinc-500">&bull;</span>{" "}
-                {formatRelativeTime(review.createdAt)}
-              </p>
-              {isFollowedFriend && (
-                <span className="hidden shrink-0 rounded-full border border-[#7C5CFF]/35 bg-[#7C5CFF]/15 px-2 py-0.5 text-[11px] font-semibold text-[#C4B5FD] md:inline-block">
-                  Friend
-                </span>
-              )}
-              {review.isRewatch && (
-                <span
-                  title="Rewatch"
-                  className="hidden shrink-0 items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 text-[11px] font-medium text-zinc-300 md:inline-flex"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Rewatch
-                </span>
-              )}
-            </div>
-
-            {onEdit && review.userId === currentUser.id && (
-              <button
-                type="button"
-                onClick={() => onEdit(review)}
-                aria-label={`Edit review of ${review.movie.title}`}
-                title="Edit review"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/5 hover:text-white md:hidden"
-              >
-                <MoreVertical className="h-4 w-4" />
-              </button>
+                {author.displayName}
+              </Link>{" "}
+              {actionLabel}{" "}
+              <span className="text-zinc-500">&bull;</span>{" "}
+              {formatRelativeTime(review.createdAt)}
+            </p>
+            {isFollowedFriend && (
+              <span className="hidden shrink-0 rounded-full bg-[#7C5CFF]/15 px-2 py-0.5 text-[10px] font-semibold text-[#C4B5FD] md:inline-block">
+                Friend
+              </span>
             )}
-
-            <div className="hidden shrink-0 items-center gap-3 text-xs text-zinc-400 md:flex">
-              <button
-                type="button"
-                onClick={() => toggleLikeReview(review.id)}
-                aria-label="Like review"
-                className={cn(
-                  "inline-flex items-center gap-1 font-medium transition-colors",
-                  review.isLiked
-                    ? "text-rose-400"
-                    : "text-zinc-400 hover:text-zinc-100"
-                )}
-              >
-                <Heart
-                  className={cn("h-3.5 w-3.5", review.isLiked && "fill-rose-400")}
-                />
-                <span>{review.likesCount}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCommentsOpen((p) => !p)}
-                aria-label="Toggle comments"
-                className="inline-flex items-center gap-1 font-medium text-zinc-400 transition-colors hover:text-zinc-100"
-              >
-                <MessageCircle className="h-3.5 w-3.5" />
-                <span>{review.comments.length}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openShareModal(review.movie, review)}
-                title="Share to Chat"
-                aria-label="Share to Chat"
-                className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2.5 py-0.5 font-medium text-zinc-400 transition-colors hover:bg-[#7C5CFF]/20 hover:text-[#C4B5FD]"
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Share</span>
-              </button>
-
-              {onEdit && review.userId === currentUser.id && (
+            {isOwn && (
+              <div className="relative ml-auto shrink-0" ref={menuRef}>
                 <button
                   type="button"
-                  onClick={() => onEdit(review)}
-                  aria-label={`Edit review of ${review.movie.title}`}
-                  className="hidden px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-zinc-300 hover:text-white md:flex items-center gap-1.5"
+                  onClick={() => setMenuOpen((p) => !p)}
+                  aria-label="Review options"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit
+                  <MoreVertical className="h-4 w-4" />
                 </button>
-              )}
-              {onDelete && review.userId === currentUser.id && (
-                <button
-                  type="button"
-                  onClick={() => onDelete(review)}
-                  aria-label={`Delete review of ${review.movie.title}`}
-                  className="hidden px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-red-500/15 border border-white/10 text-xs text-zinc-300 hover:text-red-400 md:flex items-center gap-1.5"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Row 2: Title, Year, Star Rating & Aspect Chips */}
-          <div className="mb-2.5">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <Link
-                href={getMediaHref(review.movie)}
-                className="truncate text-base font-bold leading-snug tracking-tight text-white hover:text-[#F5C518]"
-              >
-                {review.movie.title}{" "}
-                <span className="font-normal text-sm text-zinc-400">
-                  ({getReleaseYear(review.movie.release_date)})
-                </span>
-              </Link>
-              <StarRatingDisplay rating={review.rating} size="sm" showNumeric />
-            </div>
-
-            {structuredTags.length > 0 && (
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                {structuredTags.map(({ key, label }) => (
-                  <span
-                    key={key}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-zinc-300"
-                  >
-                    {label}{" "}
-                    <span className="font-semibold text-zinc-100">
-                      {review.tags?.[key]}/5
-                    </span>
-                  </span>
-                ))}
+                <AnimatePresence>
+                  {menuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.12 }}
+                      role="menu"
+                      className="absolute right-0 top-full z-30 mt-1 w-44 overflow-hidden rounded-xl border border-white/10 bg-[#1C1E26] py-1 shadow-xl"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          openEditReviewModal(review);
+                        }}
+                        className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-zinc-200 transition-colors hover:bg-white/10"
+                      >
+                        <Pencil className="h-4 w-4" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleDelete}
+                        className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-rose-300 transition-colors hover:bg-white/10"
+                      >
+                        <Trash2 className="h-4 w-4" /> Delete
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             )}
           </div>
 
-          {/* Row 3: Review Body Copy with Spoiler Guard */}
+          {/* Movie title row */}
+          <div className="mt-1.5">
+            <Link
+              href={getMediaHref(review.movie)}
+              className="block truncate text-base font-bold leading-snug text-white hover:text-[#F5C518]"
+            >
+              {review.movie.title}{" "}
+              <span className="font-normal text-sm text-zinc-400">
+                ({getReleaseYear(review.movie.release_date)})
+              </span>
+            </Link>
+          </div>
+
+          {/* Rating row (own line) */}
+          <div className="mt-1">
+            <StarRatingDisplay rating={review.rating} size="sm" showNumeric />
+          </div>
+
+          {/* Review text with spoiler guard */}
           {review.reviewText && (
-            <div className="relative">
+            <div className="relative mt-2">
               <p
                 className={cn(
-                  "line-clamp-3 text-sm leading-[1.65] text-zinc-200 transition-all duration-300 md:text-[15px]",
+                  "line-clamp-3 text-sm leading-relaxed text-zinc-200",
                   isBlurred && "blur-md select-none"
                 )}
               >
                 {review.reviewText}
               </p>
-
               {isBlurred && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setSpoilerRevealed(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#7C5CFF]/50 bg-[#181A20]/95 px-3 py-1 text-xs font-semibold text-[#C4B5FD] shadow-lg backdrop-blur-md transition-transform hover:scale-105"
-                  >
+                <button
+                  type="button"
+                  onClick={() => setSpoilerRevealed(true)}
+                  className="absolute inset-0 flex items-center justify-center rounded-lg bg-[#181A20]/60 backdrop-blur-sm"
+                >
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7C5CFF]/50 bg-[#181A20]/95 px-3 py-1 text-xs font-semibold text-[#C4B5FD]">
                     <Eye className="h-3.5 w-3.5 text-[#7C5CFF]" />
                     Tap to reveal spoiler
-                  </button>
-                </div>
+                  </span>
+                </button>
               )}
+            </div>
+          )}
+
+          {structuredTags.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {structuredTags.map(({ key, label }) => (
+                <span
+                  key={key}
+                  className="inline-flex items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-zinc-300"
+                >
+                  {label}{" "}
+                  <span className="font-semibold text-zinc-100">
+                    {review.tags?.[key]}/5
+                  </span>
+                </span>
+              ))}
             </div>
           )}
         </div>
       </div>
 
-      {/* Mobile bottom-right actions: Like / Comment / Share only */}
-      <div className="mt-3 flex items-center justify-end gap-4 border-t border-white/5 pt-2 md:hidden">
+      {/* Footer: split Like (heart toggles, count -> Liked by), Comment, Share */}
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-white/[0.06] pt-2.5 sm:gap-4">
         <button
           type="button"
           onClick={() => toggleLikeReview(review.id)}
@@ -287,12 +286,16 @@ export function ReviewCard({
               : "text-zinc-400 hover:text-zinc-100"
           )}
         >
-          <Heart
-            className={cn("h-4 w-4", review.isLiked && "fill-rose-400")}
-          />
+          <Heart className={cn("h-4 w-4", review.isLiked && "fill-rose-400")} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setLikedByOpen(true)}
+          aria-label={`Who liked this review (${review.likesCount})`}
+          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-100"
+        >
           <span>{review.likesCount}</span>
         </button>
-
         <button
           type="button"
           onClick={() => setCommentsOpen((p) => !p)}
@@ -302,27 +305,20 @@ export function ReviewCard({
           <MessageCircle className="h-4 w-4" />
           <span>{review.comments.length}</span>
         </button>
-
         <button
           type="button"
           onClick={() => openShareModal(review.movie, review)}
-          title="Share to Chat"
           aria-label="Share to Chat"
-          className="inline-flex items-center text-zinc-400 transition-colors hover:text-[#C4B5FD]"
+          className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-[#7C5CFF]/20 hover:text-[#C4B5FD]"
         >
-          <Share2 className="h-4 w-4" />
+          <Share2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Share</span>
         </button>
-
-        {onDelete && review.userId === currentUser.id && (
-          <button
-            type="button"
-            onClick={() => onDelete(review)}
-            aria-label={`Delete review of ${review.movie.title}`}
-            className="inline-flex items-center text-zinc-400 transition-colors hover:text-red-400"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
+        <LikedByModal
+          reviewId={review.id}
+          open={likedByOpen}
+          onClose={() => setLikedByOpen(false)}
+        />
       </div>
 
       {/* Expandable Comment Drawer */}
@@ -377,7 +373,9 @@ export function ReviewCard({
                           {formatRelativeTime(c.createdAt)}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-sm leading-relaxed text-zinc-200">{c.text}</p>
+                      <p className="mt-0.5 text-sm leading-relaxed text-zinc-200">
+                        {c.text}
+                      </p>
                     </div>
                   </div>
                 ))

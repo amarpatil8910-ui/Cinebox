@@ -24,6 +24,7 @@ import {
 } from "@/lib/utils";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { CommentsDrawer } from "@/components/CommentsDrawer";
+import { LikedByModal } from "@/components/LikedByModal";
 import { ReviewItem, UserProfile } from "@/types/cinesay";
 
 function formatShortRelativeTime(isoString: string): string {
@@ -125,6 +126,7 @@ function ReviewRow({
   currentUser: UserProfile;
 }) {
   const { toggleLikeReview, openShareModal, openCommentsDrawer } = useCinesay();
+  const [likedByOpen, setLikedByOpen] = useState(false);
   const isOwn = review.userId === currentUser.id;
   const author = isOwn ? currentUser : review.user;
   const authorLabel = isOwn ? "You" : author.displayName;
@@ -215,6 +217,13 @@ function ReviewRow({
                 <Heart
                   className={cn("h-3.5 w-3.5", review.isLiked && "fill-rose-400")}
                 />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLikedByOpen(true)}
+                aria-label={`Liked by (${review.likesCount})`}
+                className="inline-flex items-center gap-1 font-medium text-zinc-400 transition-colors hover:text-zinc-100"
+              >
                 <span>{review.likesCount}</span>
               </button>
               <button
@@ -239,10 +248,15 @@ function ReviewRow({
                 <span className="hidden sm:inline">Share</span>
               </button>
             </div>
-            <ActionMenu review={review} currentUser={currentUser} />
+<ActionMenu review={review} currentUser={currentUser} />
           </div>
         </div>
       </div>
+      <LikedByModal
+        reviewId={review.id}
+        open={likedByOpen}
+        onClose={() => setLikedByOpen(false)}
+      />
     </div>
   );
 }

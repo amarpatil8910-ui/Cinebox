@@ -5,19 +5,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-   Bookmark,
+Bookmark,
    ChevronRight,
-  Film,
-  Heart,
+   Film,
    Layers,
    Lock,
    MessageCircle,
    RotateCcw,
-  Share2,
-  Star,
+   Star,
 } from "lucide-react";
 import { useCinesay } from "@/context/CinesayContext";
 import { CommentsDrawer } from "@/components/CommentsDrawer";
+import { ReviewCard } from "@/components/ReviewCard";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TopHeader } from "@/components/TopHeader";
 import { MoviePoster } from "@/components/MoviePoster";
@@ -42,10 +41,8 @@ import {
 import {
   calculateDynamicTasteMatch,
   cn,
-  formatRelativeTime,
   getMediaHref,
   getReleaseYear,
-  getUserHref,
 } from "@/lib/utils";
 
 type ProfileTab = "watchlist" | "reviews" | "lists" | "diary" | "stats";
@@ -75,7 +72,6 @@ export default function FriendProfilePage({
 
   const {
     currentUser,
-    settings,
     friends,
     reviews,
     favorites: myFavorites,
@@ -84,15 +80,9 @@ export default function FriendProfilePage({
     toggleWatchlist,
     getFollowStatus,
     toggleFollowFriend,
-    toggleLikeReview,
-    openShareModal,
-    openCommentsDrawer,
   } = useCinesay();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("watchlist");
-   const [revealedSpoilers, setRevealedSpoilers] = useState<
-    Record<string, boolean>
-  >({});
   const [highlightedReviewId, setHighlightedReviewId] = useState<string | null>(null);
   const [deepLinkedReviewId, setDeepLinkedReviewId] = useState<string | null>(null);
   const appliedReviewParamRef = useRef<string | null>(null);
@@ -808,135 +798,16 @@ export default function FriendProfilePage({
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              {visibleReviews.map((rev) => {
-                const author = rev.userId === currentUser.id ? currentUser : rev.user;
-                const blurred =
-                  rev.hasSpoiler &&
-                  settings.defaultSpoilerProtection &&
-                  !revealedSpoilers[rev.id];
-
-                return (
-                  <article
-                    key={rev.id}
-                    id={`review-${rev.id}`}
-                    className={cn(
-                      "bg-[#181A20] border border-white/[0.07] rounded-2xl p-3.5 transition-colors hover:border-white/15",
-                      highlightedReviewId === rev.id && "ring-2 ring-[#F5C518]"
-                    )}
-                  >
-                    <div className="flex gap-3">
-                      <Link
-                        href={getMediaHref(rev.movie)}
-                        className="shrink-0"
-                      >
-                        <MoviePoster
-                          movieId={rev.movie.id}
-                          title={rev.movie.title}
-                          posterPath={rev.movie.poster_path}
-                          releaseDate={rev.movie.release_date}
-                          size="w185"
-                          compact
-                          className="aspect-[2/3] w-16 rounded-lg object-cover"
-                        />
-                      </Link>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={getUserHref(author.username, currentUser.username)}
-                            className="shrink-0"
-                          >
-                            <UserAvatar
-                              src={author.avatarUrl}
-                              name={author.displayName}
-                              className="w-6 h-6 rounded-full"
-                            />
-                          </Link>
-                          <p className="truncate text-xs text-zinc-400">
-                            <Link
-                              href={getUserHref(author.username, currentUser.username)}
-                              className="font-bold text-zinc-100 hover:text-[#F5C518]"
-                            >
-                              {author.displayName}
-                            </Link>
-                            {" reviewed • "}
-                            <span className="text-zinc-500">
-                              {formatRelativeTime(rev.createdAt)}
-                            </span>
-                          </p>
-                        </div>
-
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <Link
-                            href={getMediaHref(rev.movie)}
-                            className="truncate text-base font-bold leading-snug text-white hover:text-[#F5C518]"
-                          >
-                            {rev.movie.title}{" "}
-                            <span className="font-normal text-sm text-zinc-400">
-                              ({getReleaseYear(rev.movie.release_date)})
-                            </span>
-                          </Link>
-                          <StarRatingDisplay rating={rev.rating} size="sm" showNumeric />
-                        </div>
-
-                        <p
-                          onClick={() => {
-                            if (blurred) {
-                              setRevealedSpoilers((prev) => ({
-                                ...prev,
-                                [rev.id]: true,
-                              }));
-                            }
-                          }}
-                          className={cn(
-                            "mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-200",
-                            blurred && "cursor-pointer blur-sm select-none"
-                          )}
-                        >
-                          {rev.reviewText}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-end gap-4 border-t border-white/[0.06] pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleLikeReview(rev.id)}
-                        aria-label="Like review"
-                        className={cn(
-                          "inline-flex items-center gap-1 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-100",
-                          rev.isLiked && "text-rose-400"
-                        )}
-                      >
-                        <Heart
-                          className={cn("h-3.5 w-3.5", rev.isLiked && "fill-rose-400")}
-                        />
-                        <span>{rev.likesCount}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openCommentsDrawer(rev.id);
-                        }}
-                        aria-label="View comments"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-100"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        <span>{rev.comments.length}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openShareModal(rev.movie, rev)}
-                        aria-label={`Share ${rev.movie.title} to chat`}
-                        className="inline-flex items-center text-zinc-400 transition-colors hover:text-[#C4B5FD]"
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
+              {visibleReviews.map((rev) => (
+                <ReviewCard
+                  key={rev.id}
+                  review={rev}
+                  id={`review-${rev.id}`}
+                  highlighted={highlightedReviewId === rev.id}
+                  showTags={false}
+                  showFriendBadge={false}
+                />
+              ))}
             </div>
           )}
         </section>

@@ -98,8 +98,6 @@ function ProfilePageContent() {
     lists,
     openCreateListModal,
     openFavoritesModal,
-    openEditReviewModal,
-    deleteReview,
     toggleFavorite,
     toggleWatchlist,
   } = useCinesay();
@@ -721,8 +719,7 @@ onClick={() =>
                   key={rev.id}
                   review={rev}
                   id={`review-${rev.id}`}
-                  onEdit={openEditReviewModal}
-                  onDelete={(review) => void deleteReview(review.id)}
+                  showTags={false}
                 />
               ))}
             </div>
