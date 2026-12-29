@@ -277,7 +277,11 @@ export function ReviewCard({
       <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-white/[0.06] pt-2.5 sm:gap-4">
         <button
           type="button"
-          onClick={() => toggleLikeReview(review.id)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleLikeReview(review.id);
+          }}
           aria-label="Like review"
           className={cn(
             "inline-flex items-center gap-1 text-xs font-medium transition-colors",

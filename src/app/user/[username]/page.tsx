@@ -183,6 +183,24 @@ export default function FriendProfilePage({
           .maybeSingle(),
       ]);
 
+// Hydrate like counts + current user's liked state from review_likes.
+      const reviewIds = (revRows || []).map((r) => r.id);
+      const likeCountMap = new Map<string, number>();
+      const likedSet = new Set<string>();
+      if (reviewIds.length > 0) {
+        const { data: likeRows } = await supabase
+          .from("review_likes")
+          .select("review_id, user_id")
+          .in("review_id", reviewIds);
+        for (const l of likeRows || []) {
+          likeCountMap.set(
+            l.review_id,
+            (likeCountMap.get(l.review_id) ?? 0) + 1
+          );
+          if (l.user_id === currentUser.id) likedSet.add(l.review_id);
+        }
+      }
+
       if (!active) return;
 
       const resolvedStatus: FollowStatus =
@@ -227,8 +245,10 @@ export default function FriendProfilePage({
         watchedDate: r.watched_date,
         isRewatch: Boolean(r.is_rewatch),
         hasSpoiler: Boolean(r.has_spoiler),
-        likesCount: r.likes_count ?? 0,
-        isLiked: false,
+        likesCount: likeCountMap.has(r.id)
+          ? likeCountMap.get(r.id) ?? 0
+          : r.likes_count ?? 0,
+        isLiked: likedSet.has(r.id),
         comments: [],
         createdAt: r.created_at,
       }));
